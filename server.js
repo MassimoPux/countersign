@@ -298,6 +298,18 @@ function handle(body) {
       rs.hands[pid + '>' + to] = dealHand(rs.roundWords);
       break;
     }
+    case 'redeal': {
+      if (room.phase !== 'round') throw err('The round is not running.');
+      if (rs.knocked.has(pid)) throw err('You have been burned this round.');
+      const to = body.to;
+      if (!room.players.has(to) || to === pid || rs.knocked.has(to)) throw err('You cannot message that agent.');
+      // A fresh hand, avoiding the words just shown where the list is big enough
+      const old = new Set(handFor(room, pid, to));
+      let hand = dealHand(rs.roundWords.concat([...old]));
+      if (hand.length < HAND_SIZE) hand = dealHand(rs.roundWords);
+      rs.hands[pid + '>' + to] = hand;
+      break;
+    }
     case 'answer': {
       if (room.phase !== 'round') throw err('The round is not running.');
       const m = rs.messages.find(x => x.id === body.msgId);

@@ -414,7 +414,7 @@ function renderThread() {
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
-      <h2>Send a signal</h2>
+      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" aria-label="New words" style="margin-top:12px">↻ New words</button>`}</div>
       ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
         <div class="chips">${hand.map(w => `<button class="chip handchip ${ui.sel === w ? 'sel' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
         <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}
@@ -428,6 +428,7 @@ function renderThread() {
   document.getElementById('back').onclick = () => { ui.thread = null; render(); };
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
+  const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; api('redeal', { to: id }); };
   const sb = document.getElementById('send'); if (sb) sb.onclick = async () => { if (!ui.sel) return; const w = ui.sel; ui.sel = null; await api('send', { to: id, word: w }); };
   const lb = document.getElementById('lock'); if (lb) lb.onclick = () => {
     if (locked) return api('lock', { target: null });
