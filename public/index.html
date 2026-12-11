@@ -3,76 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1114">
+<meta name="theme-color" content="#141210">
 <title>Countersign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
+  /* Countersign · Title Sequence style: cream, ink and signal red; flat cut-paper shapes */
   :root {
-    --bg: #0e1114; --panel: #171b20; --panel2: #1e242a; --line: #2a3138;
-    --text: #e8e4da; --muted: #8b939b; --accent: #e0b04a; --red: #d9534a; --green: #5cb37a;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --bg: #f1e6d0; --ink: #141210; --red: #d7372a; --redsoft: #f1a197; --muted: #665d50; --line: #141210;
+    --display: Anton, Impact, "Arial Narrow Bold", sans-serif;
+    --body: Archivo, -apple-system, system-ui, sans-serif;
+    --mono: "Space Mono", ui-monospace, Menlo, monospace;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
-  #app { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); min-height: 100vh; }
-  h1 { font-family: var(--mono); letter-spacing: .3em; text-transform: uppercase; font-size: 26px; margin: 28px 0 4px; }
-  h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 var(--body); }
+  #app { max-width: 520px; margin: 0 auto; padding: 0 20px calc(32px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  h1 { font-family: var(--display); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; font-size: 30px; margin: 20px 0 4px; line-height: 1; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: 4px; text-transform: uppercase; margin: 22px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { border: 3px solid var(--ink); padding: 12px 14px; margin: 10px 0; background: transparent; }
   .row { display: flex; align-items: center; gap: 10px; }
   .grow { flex: 1; min-width: 0; }
-  input { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 13px 14px; font-size: 17px; outline: none; }
-  input:focus { border-color: var(--accent); }
-  button { font: inherit; border: 0; border-radius: 10px; padding: 13px 16px; background: var(--panel2); color: var(--text); cursor: pointer; border: 1px solid var(--line); }
-  button.primary { background: var(--accent); color: #1b1407; border-color: var(--accent); font-weight: 700; }
-  button.danger { background: transparent; color: var(--red); border-color: #5a2a27; }
-  button.ghost { background: transparent; }
-  button.small { padding: 7px 11px; font-size: 14px; }
-  button:disabled { opacity: .4; }
+  input { width: 100%; background: transparent; border: 3px solid var(--ink); color: var(--ink); border-radius: 0; padding: 12px 14px; font: 600 17px var(--body); outline: none; }
+  input:focus { border-color: var(--red); }
+  input::placeholder { color: #8a7f6c; }
+  button { font: 400 16px var(--display); letter-spacing: 3px; text-transform: uppercase; border-radius: 0; padding: 12px 16px; background: transparent; color: var(--ink); border: 3px solid var(--ink); cursor: pointer; min-height: 44px; }
+  button.primary { background: var(--red); color: var(--bg); border-color: var(--red); font-size: 20px; letter-spacing: 5px; }
+  button.dark { background: var(--ink); color: var(--bg); }
+  button.danger { color: var(--red); border-color: var(--red); }
+  button.ghost { border-color: transparent; }
+  button.small { padding: 6px 12px; font-size: 14px; letter-spacing: 2px; min-height: 40px; }
+  button:disabled { opacity: .35; }
   .full { width: 100%; }
-  .stack > * + * { margin-top: 10px; }
+  .stack > * + * { margin-top: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); font-size: 14px; }
-  .chip.on { background: #3a2f14; border-color: var(--accent); color: var(--accent); }
-  .chip.off { opacity: .45; }
-  .word { font-family: var(--mono); font-size: 17px; letter-spacing: .04em; }
-  .code { font-family: var(--mono); font-size: 44px; letter-spacing: .25em; color: var(--accent); text-align: center; margin: 4px 0; }
+  .chip { padding: 7px 12px; border: 2px solid var(--ink); background: transparent; font: 600 14px var(--body); letter-spacing: 0; text-transform: none; min-height: 40px; }
+  .chip.on { background: var(--ink); color: var(--bg); }
+  .chip.off { opacity: .4; }
+  .word { font-family: var(--mono); font-weight: 700; font-size: 20px; }
   .muted { color: var(--muted); }
-  .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
-  .tag.red { color: var(--red); border-color: #5a2a27; }
-  .tag.gold { color: var(--accent); border-color: #6a5420; }
-  .tag.green { color: var(--green); border-color: #2c5a3c; }
-  .player { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .tag { font: 600 11px var(--body); letter-spacing: 2px; text-transform: uppercase; padding: 3px 7px; border: 2px solid var(--ink); white-space: nowrap; }
+  .tag.red { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .tag.gold { background: var(--ink); color: var(--bg); }
+  .tag.green { border-color: var(--muted); color: var(--muted); }
+  .player { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 2px solid var(--ink); font-weight: 800; text-transform: uppercase; }
   .player:last-child { border-bottom: 0; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
-  .dot.off { background: #555; }
-  .dossier { background: #e8e2d0; color: #1d1a14; border-radius: 6px; padding: 16px; position: relative; overflow: hidden; }
-  .dossier .label { font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
-  .dossier .big { font-family: var(--mono); font-size: 30px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 4px 0 2px; }
-  .stamp { position: absolute; right: -8px; top: 12px; transform: rotate(12deg); border: 2px solid #b23a30; color: #b23a30; font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .2em; padding: 3px 10px; opacity: .8; }
-  .dossier.rogue { background: #2a1513; color: #f1d6d2; border: 1px solid #6d2a24; }
-  .dossier.rogue .stamp { border-color: #f1d6d2; color: #f1d6d2; }
-  .alert { border-color: #6a5420; background: #221c0e; }
-  .alertred { border-color: #5a2a27; background: #241312; }
-  .msg { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .player.out { color: var(--muted); }
+  .player.out .grow { text-decoration: line-through; }
+  .dot { width: 9px; height: 9px; background: var(--ink); flex: none; }
+  .dot.off { background: transparent; border: 2px solid var(--muted); }
+  /* Lobby roster: staggered cut-paper strips */
+  .roster { display: flex; flex-direction: column; gap: 6px; }
+  .strip { display: flex; align-items: center; gap: 10px; border: 2px solid var(--ink); padding: 7px 12px; font-weight: 800; text-transform: uppercase; }
+  .strip.host { background: var(--ink); color: var(--bg); }
+  .strip:nth-child(5n+1) { margin-right: 40px; } .strip:nth-child(5n+2) { margin-left: 24px; margin-right: 16px; }
+  .strip:nth-child(5n+3) { margin-right: 56px; } .strip:nth-child(5n+4) { margin-left: 40px; } .strip:nth-child(5n) { margin-left: 8px; margin-right: 32px; }
+  .strip .tag { border-color: currentColor; }
+  .strip.host .htag { color: var(--redsoft); font: 600 11px var(--body); letter-spacing: 2px; }
+  /* Hero */
+  .hero { position: relative; height: 210px; margin: 0 -20px; overflow: hidden; }
+  .hero .sun { position: absolute; right: -70px; top: -60px; width: 250px; height: 250px; border-radius: 50%; background: var(--red); }
+  .hero .ring { position: absolute; right: 30px; top: 20px; width: 120px; height: 120px; border-radius: 50%; border: 10px solid var(--bg); }
+  .hero svg { position: absolute; right: 46px; top: 34px; width: 88px; height: 140px; }
+  .hero .bar { position: absolute; left: 0; top: 182px; width: 76%; height: 14px; background: var(--ink); }
+  .hero .pre { position: absolute; left: 24px; top: 26px; font: 400 13px var(--display); letter-spacing: 6px; }
+  .hero h1 { position: absolute; left: 20px; top: 50px; margin: 0; font-size: 64px; line-height: .92; transform: rotate(-3deg); transform-origin: left; }
+  .codebar { display: flex; align-items: stretch; background: var(--ink); color: var(--bg); margin: 10px 0; }
+  .codebar .lab { padding: 0 14px; font: 400 14px var(--display); letter-spacing: 4px; display: flex; align-items: center; background: var(--red); }
+  .codebar .num { flex: 1; padding: 4px 14px; font: 400 40px var(--display); letter-spacing: 14px; }
+  .codebar .cnt { padding: 0 14px; font-size: 12px; font-weight: 600; display: flex; align-items: center; }
+  .note { font-size: 13px; font-weight: 600; color: var(--red); margin-top: 8px; }
+  /* Codeword card */
+  .dossier { position: relative; background: var(--red); color: var(--bg); padding: 16px 18px 18px; overflow: hidden; margin-top: 14px; }
+  .dossier::after { content: ""; position: absolute; right: -40px; bottom: -50px; width: 150px; height: 150px; border-radius: 50%; border: 14px solid var(--ink); }
+  .dossier .label { font-size: 11px; letter-spacing: 3px; font-weight: 600; text-transform: uppercase; position: relative; z-index: 1; }
+  .dossier .big { font: 400 54px var(--display); line-height: 1.02; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; position: relative; z-index: 1; overflow-wrap: anywhere; }
+  .dossier .desc { font-size: 14px; margin-top: 6px; max-width: 260px; position: relative; z-index: 1; }
+  .dossier.rogue { background: var(--ink); }
+  .dossier.rogue::after { border-color: var(--red); }
+  .dossier.rogue .label { color: var(--redsoft); }
+  .alert { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .alert b { color: var(--redsoft); }
+  .alert button { color: var(--bg); border-color: var(--bg); }
+  .alertred { background: var(--red); color: var(--bg); border-color: var(--red); }
+  .alertred .muted { color: var(--bg); opacity: .85; }
+  .msg { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 2px solid var(--ink); }
   .msg:last-child { border-bottom: 0; }
-  .yes { color: var(--green); font-weight: 700; } .no { color: var(--red); font-weight: 700; }
-  .yn button { min-width: 64px; }
+  .msg .from { font-size: 11px; letter-spacing: 2px; font-weight: 600; text-transform: uppercase; }
+  .yes { font: 400 18px var(--display); letter-spacing: 2px; color: var(--ink); }
+  .no { font: 400 18px var(--display); letter-spacing: 2px; color: var(--red); }
+  .yn button { min-width: 60px; }
+  .lockon { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--bg); padding: 10px 14px; margin: 6px 0; font: 400 15px var(--display); letter-spacing: 2px; text-transform: uppercase; }
+  .lockon svg { width: 54px; height: 12px; flex: none; }
   .stepper { display: flex; align-items: center; gap: 8px; }
-  .stepper button { width: 38px; height: 38px; padding: 0; }
-  .stepper span { min-width: 28px; text-align: center; font-family: var(--mono); }
-  .setting { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; gap: 10px; }
-  .seg { display: flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
-  .seg button { flex: 1; border: 0; padding: 8px; background: transparent; font-size: 14px; }
-  .seg button.on { background: var(--accent); color: #1b1407; font-weight: 700; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin: 6px 0 12px; }
-  .back { background: transparent; border: 0; color: var(--accent); padding: 8px 0; }
-  .handchip { font-family: var(--mono); font-size: 16px; padding: 10px 14px; }
-  .handchip.sel { background: var(--accent); color: #1b1407; border-color: var(--accent); }
-  .feed { font-size: 14px; color: var(--muted); }
-  .score { font-family: var(--mono); font-size: 18px; }
-  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2a1513; border: 1px solid #6d2a24; color: #f1d6d2; padding: 11px 16px; border-radius: 10px; max-width: 90%; display: none; z-index: 9; font-size: 15px; }
+  .stepper button { width: 40px; height: 40px; padding: 0; letter-spacing: 0; font-size: 20px; }
+  .stepper span { min-width: 28px; text-align: center; font: 400 22px var(--display); }
+  .setting { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; gap: 10px; font-weight: 600; }
+  .seg { display: flex; border: 3px solid var(--ink); }
+  .seg button { flex: 1; border: 0; padding: 6px 10px; font-size: 14px; letter-spacing: 2px; min-height: 38px; }
+  .seg button.on { background: var(--ink); color: var(--bg); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; background: var(--ink); color: var(--bg); margin: 0 -20px; padding: 12px 20px; font: 400 14px var(--display); letter-spacing: 4px; text-transform: uppercase; }
+  .topbar .acc { color: var(--redsoft); }
+  .topbar button { color: var(--bg); border-color: var(--bg); }
+  .back { border: 0; padding: 14px 0 6px; color: var(--red); font-size: 16px; }
+  .handchip { font: 700 17px var(--mono); padding: 9px 14px; }
+  .handchip.sel { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .feed { font-size: 14px; }
+  .feed div + div { margin-top: 6px; }
+  .score { font: 400 22px var(--display); letter-spacing: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+  .stats > div { border-top: 4px solid var(--ink); padding-top: 6px; }
+  .stats > div:nth-child(2) { border-color: var(--red); }
+  .stats .k { font-size: 10px; letter-spacing: 2px; font-weight: 600; }
+  .stats .v { font: 400 20px var(--display); line-height: 1.3; text-transform: uppercase; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); border-left: 8px solid var(--red); color: var(--bg); padding: 12px 16px; max-width: 90%; display: none; z-index: 9; font-size: 15px; font-weight: 600; }
   .center { text-align: center; }
   .hint { font-size: 14px; color: var(--muted); }
+  .tally { font: 700 13px var(--mono); }
+  .headline { font: 400 44px var(--display); line-height: 1; text-transform: uppercase; margin: 22px 0 6px; }
+  .headline.red { color: var(--red); }
 </style>
 </head>
 <body>
@@ -129,17 +179,26 @@ function render() {
   if (S.phase === 'gameEnd') return renderGameEnd();
 }
 
+const AGENT_SVG = `<svg aria-hidden="true" viewBox="0 0 100 160">
+  <rect x="18" y="27" width="64" height="7" rx="3" fill="#141210"></rect>
+  <path d="M31 29 V14 Q50 4 69 14 V29 Z" fill="#141210"></path>
+  <circle cx="50" cy="46" r="12" fill="#141210"></circle>
+  <path d="M50 60 L24 68 L12 160 H88 L76 68 Z" fill="#141210"></path>
+  <path d="M50 60 L42 92 L50 84 L58 92 Z" fill="#f1e6d0"></path></svg>`;
+const ARROW = `<svg aria-hidden="true" viewBox="0 0 60 12"><path d="M0 6 H50 M44 1 L52 6 L44 11" stroke="#d7372a" stroke-width="3" fill="none"></path></svg>`;
+const hero = () => `<div class="hero"><div class="sun"></div><div class="ring"></div>${AGENT_SVG}<div class="bar"></div><div class="pre">A GAME OF</div><h1>Counter<br>sign</h1></div>`;
+
 function renderHome(prefill) {
   const params = new URLSearchParams(location.search);
   $app.innerHTML = `
-    <h1>Countersign</h1>
-    <p class="sub">Find your partner. Trust no one.</p>
+    ${hero()}
+    <p class="sub" style="margin-top:16px;font-weight:600">Find your partner. Trust no one.</p>
     ${ui.homeErr ? `<div class="card alertred">${esc(ui.homeErr)}</div>` : ''}
     <div class="stack">
       <input id="name" maxlength="16" placeholder="Your agent name" value="${esc(prefill || localStorage.getItem('cs_name') || '')}" autocomplete="off">
-      <button class="primary full" id="create">Host a game</button>
+      <button class="primary full" id="create">Host a mission</button>
       <h2>Or join one</h2>
-      <div class="row"><input id="code" class="grow" inputmode="numeric" maxlength="4" placeholder="4-digit code" value="${esc(params.get('code') || '')}"><button id="join">Join</button></div>
+      <div class="row"><input id="code" class="grow" inputmode="numeric" maxlength="4" placeholder="4-digit code" value="${esc(params.get('code') || '')}"><button class="dark" id="join">Join</button></div>
     </div>`;
   const nm = () => { const n = document.getElementById('name').value.trim(); localStorage.setItem('cs_name', n); return n; };
   document.getElementById('create').onclick = async () => {
@@ -157,7 +216,7 @@ function renderHome(prefill) {
 }
 
 function stepper(key, val, min, max) {
-  return `<div class="stepper"><button data-step="${key}" data-d="-1" ${val <= min ? 'disabled' : ''}>−</button><span>${val}</span><button data-step="${key}" data-d="1" ${val >= max ? 'disabled' : ''}>+</button></div>`;
+  return `<div class="stepper"><button aria-label="Decrease" data-step="${key}" data-d="-1" ${val <= min ? 'disabled' : ''}>−</button><span>${val}</span><button aria-label="Increase" data-step="${key}" data-d="1" ${val >= max ? 'disabled' : ''}>+</button></div>`;
 }
 
 function renderLobby() {
@@ -169,45 +228,49 @@ function renderLobby() {
     return `<button class="chip ${on ? 'on' : ''} ${m.ready ? '' : 'off'}" ${!host || !m.ready ? 'disabled' : ''} data-mode="${m.id}" data-multi="${multi ? 1 : 0}">${esc(m.name)}${m.ready ? '' : ' · soon'}</button>`;
   }).join('');
   $app.innerHTML = `
-    <div class="topbar"><span>Lobby</span><button class="ghost small" id="leave">Leave</button></div>
-    <div class="card center">
-      <div class="muted">Game code</div>
-      <div class="code">${esc(S.code)}</div>
-      <div class="hint">${n} of ${S.maxPlayers} agents · ${n % 2 === 1 ? 'odd number, so there will be a Rogue Agent' : 'even number, so no Rogue Agent'}</div>
-    </div>
-    <h2>Agents</h2>
-    <div class="card">
+    ${hero()}
+    <div class="codebar"><div class="lab">CODE</div><div class="num">${esc(S.code)}</div><div class="cnt">${n} / ${S.maxPlayers}</div></div>
+    <h2>Agents in the field</h2>
+    <div class="roster">
       ${S.players.map(p => `
-        <div class="player">
-          <span class="dot ${p.connected ? '' : 'off'}"></span>
-          <span class="grow">${esc(p.name)}${p.id === S.me ? ' <span class="muted">(you)</span>' : ''}</span>
-          ${p.id === S.hostId ? '<span class="tag gold">Host</span>' : ''}
-          ${host && p.id !== S.me ? `<button class="small danger" data-kick="${p.id}">Remove</button>` : ''}
+        <div class="strip ${p.id === S.hostId ? 'host' : ''}">
+          <span class="grow">${esc(p.name)}${p.id === S.me ? ' <span style="font-weight:600;opacity:.7">(you)</span>' : ''}${p.connected ? '' : ' <span style="font-weight:600;opacity:.6">· away</span>'}</span>
+          ${p.id === S.hostId ? '<span class="htag">HOST</span>' : ''}
+          ${host && p.id !== S.me ? `<button class="small danger" style="min-height:32px;padding:2px 8px" data-kick="${p.id}">Remove</button>` : ''}
         </div>`).join('')}
     </div>
-    <h2>Settings</h2>
+    <div class="note">${n % 2 === 1 ? 'Odd number of agents: one of you is the Rogue.' : 'Even number of agents: no Rogue this time.'}</div>
+
+    <div class="stats">
+      <div><div class="k">ROUNDS</div><div class="v">${s.rounds}</div></div>
+      <div><div class="k">MODE</div><div class="v">${s.modeSelect === 'fixed' ? esc(modeName(s.mode)) : 'Random'}</div></div>
+      <div><div class="k">WORDS</div><div class="v">${s.categories.length === S.categories.length ? 'All ' + s.categories.length : s.categories.length + ' sets'}</div></div>
+    </div>
+
+    ${host ? `
+    <h2>Mission settings</h2>
     <div class="card">
-      <div class="setting"><span>Rounds</span>${host ? stepper('rounds', s.rounds, 1, 20) : `<span class="score">${s.rounds}</span>`}</div>
+      <div class="setting"><span>Rounds</span>${stepper('rounds', s.rounds, 1, 20)}</div>
       <div class="setting"><span>Game mode</span>
-        ${host ? `<div class="seg"><button data-ms="fixed" class="${s.modeSelect === 'fixed' ? 'on' : ''}">Set mode</button><button data-ms="random" class="${s.modeSelect === 'random' ? 'on' : ''}">Random</button></div>`
-               : `<span>${s.modeSelect === 'fixed' ? esc(modeName(s.mode)) : 'Random each round'}</span>`}
+        <div class="seg"><button data-ms="fixed" class="${s.modeSelect === 'fixed' ? 'on' : ''}">Set</button><button data-ms="random" class="${s.modeSelect === 'random' ? 'on' : ''}">Random</button></div>
       </div>
-      <div class="hint" style="margin:4px 0 8px">${s.modeSelect === 'fixed' ? 'Every round uses this mode:' : 'Each round picks randomly from these:'}</div>
+      <div class="hint" style="margin:2px 0 8px">${s.modeSelect === 'fixed' ? 'Every round uses this mode:' : 'Each round picks randomly from these:'}</div>
       <div class="chips">${modeChips(s.modeSelect === 'random')}</div>
       <h2>Word categories</h2>
-      <div class="chips">${S.categories.map(c => `<button class="chip ${s.categories.includes(c) ? 'on' : ''}" ${host ? '' : 'disabled'} data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <div class="chips">${S.categories.map(c => `<button class="chip ${s.categories.includes(c) ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <h2>Points</h2>
-      <div class="setting"><span>Pair makes contact</span>${host ? stepper('pointsWin', s.pointsWin, 0, 20) : `<span class="score">+${s.pointsWin}</span>`}</div>
-      <div class="setting"><span>Wrong contact</span>${host ? stepper('pointsWrong', s.pointsWrong, 0, 20) : `<span class="score">−${s.pointsWrong}</span>`}</div>
-      <div class="setting"><span>Rogue fools someone</span>${host ? stepper('pointsRogue', s.pointsRogue, 0, 20) : `<span class="score">+${s.pointsRogue}</span>`}</div>
+      <div class="setting"><span>Pair makes contact</span>${stepper('pointsWin', s.pointsWin, 0, 20)}</div>
+      <div class="setting"><span>Wrong contact</span>${stepper('pointsWrong', s.pointsWrong, 0, 20)}</div>
+      <div class="setting"><span>Rogue fools someone</span>${stepper('pointsRogue', s.pointsRogue, 0, 20)}</div>
       <h2>Rules</h2>
       <div class="setting"><span class="grow">Everyone sees who locks onto whom</span>
-        ${host ? `<div class="seg"><button data-lockshow="1" class="${s.showLocks ? 'on' : ''}">On</button><button data-lockshow="0" class="${!s.showLocks ? 'on' : ''}">Off</button></div>` : `<span>${s.showLocks ? 'On' : 'Off'}</span>`}
+        <div class="seg"><button data-lockshow="1" class="${s.showLocks ? 'on' : ''}">On</button><button data-lockshow="0" class="${!s.showLocks ? 'on' : ''}">Off</button></div>
       </div>
     </div>
-    ${host
-      ? `<button class="primary full" id="start" ${n < S.minPlayers ? 'disabled' : ''}>${n < S.minPlayers ? `Need ${S.minPlayers - n} more agent${S.minPlayers - n === 1 ? '' : 's'}` : 'Start game'}</button>`
-      : `<p class="center muted">Waiting for the host to start…</p>`}
+    <button class="primary full" style="margin-top:14px;min-height:60px;font-size:24px" id="start" ${n < S.minPlayers ? 'disabled' : ''}>${n < S.minPlayers ? `Need ${S.minPlayers - n} more agent${S.minPlayers - n === 1 ? '' : 's'}` : 'Begin mission'}</button>`
+    : `<div class="card"><div class="setting"><span>Points</span><span>+${s.pointsWin} contact · −${s.pointsWrong} wrong · +${s.pointsRogue} Rogue</span></div><div class="setting"><span>Lock-ons visible</span><span>${s.showLocks ? 'On' : 'Off'}</span></div></div>
+       <p class="center" style="font:400 16px var(--display);letter-spacing:4px">WAITING FOR THE HOST…</p>`}
+    <button class="ghost full" style="margin-top:10px" id="leave">Leave lobby</button>
   `;
   document.getElementById('leave').onclick = async () => { if (await api('leave')) leaveLocal(); };
   if (!host) return;
@@ -234,18 +297,20 @@ function renderLobby() {
 
 function identityCard(g) {
   if (g.isRogue) return `
-    <div class="dossier rogue"><span class="stamp">Rogue</span>
+    <div class="dossier rogue">
       <div class="label">Your role</div>
       <div class="big">Rogue Agent</div>
-      <div style="margin-top:6px">You have no partner. Get someone to make contact with you. Open an agent's channel to see a hint about their codeword.</div>
+      <div class="desc">You have no partner. Trick someone into making contact with you. Open an agent's channel to see intel on their codeword.</div>
     </div>`;
   return `
-    <div class="dossier"><span class="stamp">Classified</span>
+    <div class="dossier">
       <div class="label">Your codeword · ${esc(g.category)}</div>
       <div class="big">${esc(g.word)}</div>
-      <div style="margin-top:6px;font-size:14px">One other agent has this word. Answer signals by how well they <i>sound</i> like it.</div>
+      <div class="desc">One other agent holds this word. Judge every signal by its sound.</div>
     </div>`;
 }
+
+function topbar(g) { return `<div class="topbar"><span>Round ${S.round} / ${S.settings.rounds}</span><span class="acc">${esc(g.modeName)}</span></div>`; }
 
 function incomingOf(g, id) { return Object.keys(g.locks).filter(k => g.locks[k] === id); }
 function renderRound() {
@@ -255,34 +320,34 @@ function renderRound() {
   const others = S.players.filter(p => p.id !== me);
   const incoming = g.messages.filter(m => m.to === me && !m.answer);
   $app.innerHTML = `
-    <div class="topbar"><span>Round ${S.round}/${S.settings.rounds} · ${esc(g.modeName)}</span><span>${esc(S.code)}</span></div>
+    ${topbar(g)}
     ${identityCard(g)}
-    ${g.knocked ? `<div class="card alertred">You've been burned this round. Sit tight until it ends.</div>` : ''}
-    ${g.incomingLocks.length && !g.knocked ? `<div class="card alert">${g.incomingLocks.map(nameOf).join(', ')} ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock onto them too to make contact.</div>` : ''}
-    ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock onto you.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
-    ${incoming.length && !g.knocked ? `<h2>Incoming signals</h2><div class="card">${incoming.map(m => `
-      <div class="msg"><div><div class="muted" style="font-size:13px">${nameOf(m.from)} sent</div><div class="word">${esc(m.text)}</div></div>
-      <div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small primary" data-ans="yes" data-id="${m.id}">Yes</button></div></div>`).join('')}</div>` : ''}
-    ${otherLocks.length ? `<h2>Lock-ons</h2><div class="card">${otherLocks.map(([f, t]) => `<div class="msg"><span>${nameOf(f)}</span><span class="muted">locked onto</span><span>${nameOf(t)}</span></div>`).join('')}</div>` : ''}
+    ${g.knocked ? `<div class="card alertred"><b>BURNED.</b> You made contact with the wrong agent. Sit tight until the round ends.</div>` : ''}
+    ${g.incomingLocks.length && !g.knocked ? `<div class="card alert"><b>${g.incomingLocks.map(nameOf).join(', ')}</b> ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock on back to make contact.</div>` : ''}
+    ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock on back.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
+    ${incoming.length && !g.knocked ? `<h2>Incoming signal${incoming.length > 1 ? 's' : ''}</h2>${incoming.map(m => `
+      <div class="card row" style="margin:8px 0"><div class="grow"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div><div class="word" style="font-size:24px">${esc(m.text)}</div></div>
+      <div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small dark" data-ans="yes" data-id="${m.id}">Yes</button></div></div>`).join('')}` : ''}
+    ${otherLocks.length ? `<h2>Lock-ons</h2>${otherLocks.map(([f, t]) => `<div class="lockon"><span>${nameOf(f)}</span>${ARROW}<span class="grow">${nameOf(t)}</span><span style="font:600 11px var(--body);letter-spacing:2px;color:var(--redsoft)">LOCKED ON</span></div>`).join('')}` : ''}
     <h2>Agents</h2>
-    <div class="card">
+    <div>
       ${others.map(p => {
         const sent = g.messages.filter(m => m.from === me && m.to === p.id);
         const yes = sent.filter(m => m.answer === 'yes').length, no = sent.filter(m => m.answer === 'no').length;
         const pending = sent.some(m => !m.answer);
-        return `<div class="player" data-open="${p.id}" style="cursor:pointer">
+        return `<div class="player ${p.knocked ? 'out' : ''}" data-open="${p.id}" style="cursor:pointer" role="button" tabindex="0">
           <span class="dot ${p.connected ? '' : 'off'}"></span>
           <span class="grow">${esc(p.name)}</span>
-          ${p.knocked ? '<span class="tag red">Burned</span>' : ''}
+          ${p.knocked ? '<span class="tag">Burned</span>' : ''}
           ${g.myLock === p.id ? '<span class="tag gold">Locked</span>' : ''}
-          ${g.locks[p.id] && g.locks[p.id] === me ? '<span class="tag gold">On you</span>' : ''}
-          ${sent.length ? `<span class="hint"><span class="yes">${yes}✓</span> <span class="no">${no}✗</span>${pending ? ' · …' : ''}</span>` : ''}
-          <span class="muted">›</span>
+          ${g.locks[p.id] && g.locks[p.id] === me ? '<span class="tag red">On you</span>' : ''}
+          ${sent.length ? `<span class="tally">${yes}✓ ${no}✗${pending ? ' …' : ''}</span>` : ''}
+          <span style="font-family:var(--display)">›</span>
         </div>`;
       }).join('')}
     </div>
     ${g.feed.length ? `<h2>Field reports</h2><div class="card feed">${g.feed.slice().reverse().map(f => `<div>${esc(f)}</div>`).join('')}</div>` : ''}
-    ${isHost() ? `<button class="danger full" style="margin-top:18px" id="endround">End round (no winner)</button>` : ''}
+    ${isHost() ? `<button class="danger full" style="margin-top:22px" id="endround">End round (no winner)</button>` : ''}
   `;
   $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
@@ -302,29 +367,30 @@ function renderThread() {
   const locked = g.myLock === id;
   const theyLocked = g.incomingLocks.includes(id);
   $app.innerHTML = `
+    ${topbar(g)}
     <button class="back" id="back">‹ All agents</button>
-    <div class="row" style="margin:6px 0 4px"><h1 style="margin:0;font-size:22px;letter-spacing:.12em" class="grow">${esc(p.name)}</h1>${p.knocked ? '<span class="tag red">Burned</span>' : ''}</div>
-    ${g.isRogue && g.intel[id] ? `<div class="card alertred"><div class="muted" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Intel on their codeword</div><div class="word" style="font-size:20px;margin-top:2px">${esc(g.intel[id])}</div></div>` : ''}
-    ${theyLocked && canAct ? `<div class="card alert">${esc(p.name)} has locked onto you.</div>` : ''}
-    ${g.locks[id] && g.locks[id] !== me ? `<div class="card muted">${esc(p.name)} is locked onto ${nameOf(g.locks[id])}.</div>` : ''}
+    <div class="row"><h1 class="grow" style="font-size:48px;margin:4px 0 0">${esc(p.name)}</h1>${p.knocked ? '<span class="tag">Burned</span>' : ''}</div>
+    ${g.isRogue && g.intel[id] ? `<div class="card alert"><div style="font-size:11px;letter-spacing:3px;font-weight:600;color:var(--redsoft)">INTEL ON THEIR CODEWORD</div><div class="word" style="font-size:24px;margin-top:2px">${esc(g.intel[id])}</div></div>` : ''}
+    ${theyLocked && canAct ? `<div class="card alertred"><b>${esc(p.name)}</b> has locked onto you.</div>` : ''}
+    ${g.locks[id] && g.locks[id] !== me ? `<div class="lockon"><span>${esc(p.name)}</span>${ARROW}<span class="grow">${nameOf(g.locks[id])}</span></div>` : ''}
     <h2>Channel</h2>
     <div class="card">
       ${msgs.length ? msgs.map(m => m.from === me
-        ? `<div class="msg"><div><div class="muted" style="font-size:13px">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? `<span class="${m.answer}">${m.answer.toUpperCase()}</span>` : '<span class="muted">waiting…</span>'}</div></div>`
-        : `<div class="msg"><div><div class="muted" style="font-size:13px">They sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer
+        ? `<div class="msg"><div><div class="from">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? `<span class="${m.answer}">${m.answer.toUpperCase()}</span>` : '<span class="muted">waiting…</span>'}</div></div>`
+        : `<div class="msg"><div><div class="from">They sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer
             ? `<span class="muted" style="font-size:13px">you said </span><span class="${m.answer}">${m.answer.toUpperCase()}</span>`
-            : `<div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small primary" data-ans="yes" data-id="${m.id}">Yes</button></div>`}</div></div>`).join('')
+            : `<div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small dark" data-ans="yes" data-id="${m.id}">Yes</button></div>`}</div></div>`).join('')
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
       <h2>Send a signal</h2>
       ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
         <div class="chips">${hand.map(w => `<button class="chip handchip ${ui.sel === w ? 'sel' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-        <button class="primary full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}
+        <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}
       <h2>Make contact</h2>
       ${locked
-        ? `<button class="full" id="lock">Cancel lock-in</button><p class="hint">If ${esc(p.name)} locks onto you too, you make contact. Right partner: you win the round. Wrong: you're both burned.</p>`
-        : `<button class="primary full" id="lock" style="background:#7a2a24;border-color:#7a2a24;color:#fff">${ui.lockConfirm === id ? 'Tap again to confirm' : `Lock onto ${esc(p.name)}`}</button>
+        ? `<button class="full" id="lock">Cancel lock-on</button><p class="hint">If ${esc(p.name)} locks onto you too, you make contact. Right partner: you win the round. Wrong: you're both burned.</p>`
+        : `<button class="primary full" id="lock">${ui.lockConfirm === id ? 'Tap again to confirm' : `Lock onto ${esc(p.name)}`}</button>
            <p class="hint">${g.myLock ? `This replaces your lock on ${nameOf(g.myLock)}. ` : ''}You make contact only when you both lock onto each other.</p>`}
     ` : ''}
   `;
@@ -340,28 +406,28 @@ function renderThread() {
 }
 
 function scoreboard() {
-  return `<div class="card">${S.players.slice().sort((a, b) => b.score - a.score).map((p, i) => `
-    <div class="player"><span class="muted" style="width:20px">${i + 1}</span><span class="grow">${esc(p.name)}${p.id === S.me ? ' <span class="muted">(you)</span>' : ''}</span><span class="score">${p.score}</span></div>`).join('')}</div>`;
+  return `<div>${S.players.slice().sort((a, b) => b.score - a.score).map((p, i) => `
+    <div class="player"><span style="font-family:var(--display);width:24px">${i + 1}</span><span class="grow">${esc(p.name)}${p.id === S.me ? ' <span style="font-weight:600;opacity:.6">(you)</span>' : ''}</span><span class="score">${p.score}</span></div>`).join('')}</div>`;
 }
 
 function renderRoundEnd() {
   const g = S.game; const r = g.result || { type: 'none' };
-  let headline, sub = '';
+  let headline, sub = '', red = false;
   if (r.type === 'pair') { headline = 'Contact made'; sub = `${nameOf(r.a)} and ${nameOf(r.b)} found each other. +${S.settings.pointsWin} each.`; }
-  else if (r.type === 'rogue') { headline = 'The Rogue wins'; sub = `${nameOf(r.rogue)} tricked ${nameOf(r.victim)} into making contact. +${S.settings.pointsRogue}.`; }
-  else { headline = 'No contact'; sub = r.forced ? 'The host ended the round.' : 'Every agent was burned.'; }
+  else if (r.type === 'rogue') { headline = 'The Rogue wins'; red = true; sub = `${nameOf(r.rogue)} tricked ${nameOf(r.victim)} into making contact. +${S.settings.pointsRogue}.`; }
+  else { headline = 'No contact'; red = true; sub = r.forced ? 'The host ended the round.' : 'Every agent was burned.'; }
   $app.innerHTML = `
-    <div class="topbar"><span>Round ${S.round}/${S.settings.rounds} · ${esc(g.modeName)}</span><span>${esc(S.code)}</span></div>
-    <h1 style="font-size:24px;letter-spacing:.14em">${headline}</h1>
-    <p class="sub">${sub}</p>
+    ${topbar(g)}
+    <div class="headline ${red ? 'red' : ''}">${headline}</div>
+    <p class="sub" style="font-weight:600">${sub}</p>
     <h2>Declassified</h2>
     <div class="card">
-      ${g.reveal.pairs.map(p => `<div class="player"><span class="grow">${nameOf(p.a)} & ${nameOf(p.b)}</span><span class="word">${esc(p.word)}</span></div>`).join('')}
+      ${g.reveal.pairs.map(p => `<div class="player"><span class="grow">${nameOf(p.a)} &amp; ${nameOf(p.b)}</span><span class="word" style="font-size:15px">${esc(p.word)}</span></div>`).join('')}
       ${g.reveal.rogueId ? `<div class="player"><span class="grow">${nameOf(g.reveal.rogueId)}</span><span class="tag red">Rogue</span></div>` : ''}
     </div>
     <h2>Scores</h2>
     ${scoreboard()}
-    ${isHost() ? `<button class="primary full" id="next">${g.isLastRound ? 'See final scores' : 'Next round'}</button>` : `<p class="center muted">Waiting for the host…</p>`}
+    ${isHost() ? `<button class="primary full" style="margin-top:18px" id="next">${g.isLastRound ? 'Final scores' : 'Next round'}</button>` : `<p class="center" style="font:400 16px var(--display);letter-spacing:4px;margin-top:22px">WAITING FOR THE HOST…</p>`}
   `;
   const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
 }
@@ -370,11 +436,11 @@ function renderGameEnd() {
   const sorted = S.players.slice().sort((a, b) => b.score - a.score);
   const top = sorted[0]?.score; const winners = sorted.filter(p => p.score === top);
   $app.innerHTML = `
-    <div class="topbar"><span>Game over</span><span>${esc(S.code)}</span></div>
-    <h1 style="font-size:24px;letter-spacing:.14em">Mission complete</h1>
-    <p class="sub">${winners.map(p => esc(p.name)).join(' & ')} ${winners.length > 1 ? 'tie' : 'wins'} with ${top} point${top === 1 ? '' : 's'}.</p>
+    ${hero()}
+    <div class="headline">Mission complete</div>
+    <p class="sub" style="font-weight:600">${winners.map(p => esc(p.name)).join(' &amp; ')} ${winners.length > 1 ? 'tie' : 'wins'} with ${top} point${top === 1 ? '' : 's'}.</p>
     ${scoreboard()}
-    ${isHost() ? `<button class="primary full" id="lobby">Back to lobby</button>` : `<p class="center muted">Waiting for the host…</p>`}
+    ${isHost() ? `<button class="primary full" style="margin-top:18px" id="lobby">Back to lobby</button>` : `<p class="center" style="font:400 16px var(--display);letter-spacing:4px;margin-top:22px">WAITING FOR THE HOST…</p>`}
   `;
   const lb = document.getElementById('lobby'); if (lb) lb.onclick = () => api('toLobby');
 }
