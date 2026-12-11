@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1114">
+<title>Countersign</title>
+<style>
+  :root {
+    --bg: #0e1114; --panel: #171b20; --panel2: #1e242a; --line: #2a3138;
+    --text: #e8e4da; --muted: #8b939b; --accent: #e0b04a; --red: #d9534a; --green: #5cb37a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  #app { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  h1 { font-family: var(--mono); letter-spacing: .3em; text-transform: uppercase; font-size: 26px; margin: 28px 0 4px; }
+  h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  input { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 13px 14px; font-size: 17px; outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 13px 16px; background: var(--panel2); color: var(--text); cursor: pointer; border: 1px solid var(--line); }
+  button.primary { background: var(--accent); color: #1b1407; border-color: var(--accent); font-weight: 700; }
+  button.danger { background: transparent; color: var(--red); border-color: #5a2a27; }
+  button.ghost { background: transparent; }
+  button.small { padding: 7px 11px; font-size: 14px; }
+  button:disabled { opacity: .4; }
+  .full { width: 100%; }
+  .stack > * + * { margin-top: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); font-size: 14px; }
+  .chip.on { background: #3a2f14; border-color: var(--accent); color: var(--accent); }
+  .chip.off { opacity: .45; }
+  .word { font-family: var(--mono); font-size: 17px; letter-spacing: .04em; }
+  .code { font-family: var(--mono); font-size: 44px; letter-spacing: .25em; color: var(--accent); text-align: center; margin: 4px 0; }
+  .muted { color: var(--muted); }
+  .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  .tag.red { color: var(--red); border-color: #5a2a27; }
+  .tag.gold { color: var(--accent); border-color: #6a5420; }
+  .tag.green { color: var(--green); border-color: #2c5a3c; }
+  .player { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .player:last-child { border-bottom: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+  .dot.off { background: #555; }
+  .dossier { background: #e8e2d0; color: #1d1a14; border-radius: 6px; padding: 16px; position: relative; overflow: hidden; }
+  .dossier .label { font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
+  .dossier .big { font-family: var(--mono); font-size: 30px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 4px 0 2px; }
+  .stamp { position: absolute; right: -8px; top: 12px; transform: rotate(12deg); border: 2px solid #b23a30; color: #b23a30; font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .2em; padding: 3px 10px; opacity: .8; }
+  .dossier.rogue { background: #2a1513; color: #f1d6d2; border: 1px solid #6d2a24; }
+  .dossier.rogue .stamp { border-color: #f1d6d2; color: #f1d6d2; }
+  .alert { border-color: #6a5420; background: #221c0e; }
+  .alertred { border-color: #5a2a27; background: #241312; }
+  .msg { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .msg:last-child { border-bottom: 0; }
+  .yes { color: var(--green); font-weight: 700; } .no { color: var(--red); font-weight: 700; }
+  .yn button { min-width: 64px; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper button { width: 38px; height: 38px; padding: 0; }
+  .stepper span { min-width: 28px; text-align: center; font-family: var(--mono); }
+  .setting { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; gap: 10px; }
+  .seg { display: flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; border: 0; padding: 8px; background: transparent; font-size: 14px; }
+  .seg button.on { background: var(--accent); color: #1b1407; font-weight: 700; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin: 6px 0 12px; }
+  .back { background: transparent; border: 0; color: var(--accent); padding: 8px 0; }
+  .handchip { font-family: var(--mono); font-size: 16px; padding: 10px 14px; }
+  .handchip.sel { background: var(--accent); color: #1b1407; border-color: var(--accent); }
+  .feed { font-size: 14px; color: var(--muted); }
+  .score { font-family: var(--mono); font-size: 18px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2a1513; border: 1px solid #6d2a24; color: #f1d6d2; padding: 11px 16px; border-radius: 10px; max-width: 90%; display: none; z-index: 9; font-size: 15px; }
+  .center { text-align: center; }
+  .hint { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+const $app = document.getElementById('app');
+let S = null;            // latest state from server
+let session = load();    // {code, pid, name}
+let es = null;
+const ui = { thread: null, sel: null, lockConfirm: null, homeErr: '' };
+
+function load() { try { return JSON.parse(localStorage.getItem('countersign') || 'null'); } catch (e) { return null; } }
+function save() { try { session ? localStorage.setItem('countersign', JSON.stringify(session)) : localStorage.removeItem('countersign'); } catch (e) {} }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2800); }
+
+async function api(type, extra = {}) {
+  const body = { type, ...extra };
+  if (session) { body.code = body.code || session.code; body.pid = body.pid || session.pid; }
+  try {
+    const r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) { toast(j.error || 'Something went wrong.'); return null; }
+    return j;
+  } catch (e) { toast('Connection problem. Try again.'); return null; }
+}
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/events?code=${encodeURIComponent(session.code)}&pid=${encodeURIComponent(session.pid)}`);
+  let gotData = false;
+  es.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.kicked) { leaveLocal('You were removed from the lobby.'); return; }
+    gotData = true; S = d; render();
+  };
+  es.onerror = () => {
+    if (es.readyState === EventSource.CLOSED && !gotData) leaveLocal('That game no longer exists.');
+  };
+}
+function leaveLocal(msg) { if (es) es.close(); es = null; S = null; const name = session?.name; session = null; save(); ui.homeErr = msg || ''; ui.thread = null; renderHome(name); }
+
+const players = () => S.players;
+const nameOf = id => esc(S.players.find(p => p.id === id)?.name || '?');
+const isHost = () => S.hostId === S.me;
+
+// ---------- Render ----------
+function render() {
+  if (!S) return renderHome();
+  if (S.phase === 'lobby') return renderLobby();
+  if (S.phase === 'round') return ui.thread ? renderThread() : renderRound();
+  if (S.phase === 'roundEnd') { ui.thread = null; return renderRoundEnd(); }
+  if (S.phase === 'gameEnd') return renderGameEnd();
+}
+
+function renderHome(prefill) {
+  const params = new URLSearchParams(location.search);
+  $app.innerHTML = `
+    <h1>Countersign</h1>
+    <p class="sub">Find your partner. Trust no one.</p>
+    ${ui.homeErr ? `<div class="card alertred">${esc(ui.homeErr)}</div>` : ''}
+    <div class="stack">
+      <input id="name" maxlength="16" placeholder="Your agent name" value="${esc(prefill || localStorage.getItem('cs_name') || '')}" autocomplete="off">
+      <button class="primary full" id="create">Host a game</button>
+      <h2>Or join one</h2>
+      <div class="row"><input id="code" class="grow" inputmode="numeric" maxlength="4" placeholder="4-digit code" value="${esc(params.get('code') || '')}"><button id="join">Join</button></div>
+    </div>`;
+  const nm = () => { const n = document.getElementById('name').value.trim(); localStorage.setItem('cs_name', n); return n; };
+  document.getElementById('create').onclick = async () => {
+    const name = nm(); if (!name) return toast('Enter a name first.');
+    const r = await api('create', { name }); if (!r) return;
+    session = { code: r.code, pid: r.pid, name }; save(); ui.homeErr = ''; connect();
+  };
+  document.getElementById('join').onclick = async () => {
+    const name = nm(); const code = document.getElementById('code').value.trim();
+    if (!name) return toast('Enter a name first.');
+    if (!/^\d{4}$/.test(code)) return toast('Enter the 4-digit code.');
+    const r = await api('join', { name, code }); if (!r) return;
+    session = { code: r.code, pid: r.pid, name }; save(); ui.homeErr = ''; connect();
+  };
+}
+
+function stepper(key, val, min, max) {
+  return `<div class="stepper"><button data-step="${key}" data-d="-1" ${val <= min ? 'disabled' : ''}>−</button><span>${val}</span><button data-step="${key}" data-d="1" ${val >= max ? 'disabled' : ''}>+</button></div>`;
+}
+
+function renderLobby() {
+  const s = S.settings; const host = isHost();
+  const n = S.players.length;
+  const modeName = id => S.modes.find(m => m.id === id)?.name;
+  const modeChips = (multi) => S.modes.map(m => {
+    const on = multi ? s.pool.includes(m.id) : s.mode === m.id;
+    return `<button class="chip ${on ? 'on' : ''} ${m.ready ? '' : 'off'}" ${!host || !m.ready ? 'disabled' : ''} data-mode="${m.id}" data-multi="${multi ? 1 : 0}">${esc(m.name)}${m.ready ? '' : ' · soon'}</button>`;
+  }).join('');
+  $app.innerHTML = `
+    <div class="topbar"><span>Lobby</span><button class="ghost small" id="leave">Leave</button></div>
+    <div class="card center">
+      <div class="muted">Game code</div>
+      <div class="code">${esc(S.code)}</div>
+      <div class="hint">${n} of ${S.maxPlayers} agents · ${n % 2 === 1 ? 'odd number, so there will be a Rogue Agent' : 'even number, so no Rogue Agent'}</div>
+    </div>
+    <h2>Agents</h2>
+    <div class="card">
+      ${S.players.map(p => `
+        <div class="player">
+          <span class="dot ${p.connected ? '' : 'off'}"></span>
+          <span class="grow">${esc(p.name)}${p.id === S.me ? ' <span class="muted">(you)</span>' : ''}</span>
+          ${p.id === S.hostId ? '<span class="tag gold">Host</span>' : ''}
+          ${host && p.id !== S.me ? `<button class="small danger" data-kick="${p.id}">Remove</button>` : ''}
+        </div>`).join('')}
+    </div>
+    <h2>Settings</h2>
+    <div class="card">
+      <div class="setting"><span>Rounds</span>${host ? stepper('rounds', s.rounds, 1, 20) : `<span class="score">${s.rounds}</span>`}</div>
+      <div class="setting"><span>Game mode</span>
+        ${host ? `<div class="seg"><button data-ms="fixed" class="${s.modeSelect === 'fixed' ? 'on' : ''}">Set mode</button><button data-ms="random" class="${s.modeSelect === 'random' ? 'on' : ''}">Random</button></div>`
+               : `<span>${s.modeSelect === 'fixed' ? esc(modeName(s.mode)) : 'Random each round'}</span>`}
+      </div>
+      <div class="hint" style="margin:4px 0 8px">${s.modeSelect === 'fixed' ? 'Every round uses this mode:' : 'Each round picks randomly from these:'}</div>
+      <div class="chips">${modeChips(s.modeSelect === 'random')}</div>
+      <h2>Word categories</h2>
+      <div class="chips">${S.categories.map(c => `<button class="chip ${s.categories.includes(c) ? 'on' : ''}" ${host ? '' : 'disabled'} data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <h2>Points</h2>
+      <div class="setting"><span>Pair makes contact</span>${host ? stepper('pointsWin', s.pointsWin, 0, 20) : `<span class="score">+${s.pointsWin}</span>`}</div>
+      <div class="setting"><span>Wrong contact</span>${host ? stepper('pointsWrong', s.pointsWrong, 0, 20) : `<span class="score">−${s.pointsWrong}</span>`}</div>
+      <div class="setting"><span>Rogue fools someone</span>${host ? stepper('pointsRogue', s.pointsRogue, 0, 20) : `<span class="score">+${s.pointsRogue}</span>`}</div>
+      <h2>Rules</h2>
+      <div class="setting"><span class="grow">Everyone sees who locks onto whom</span>
+        ${host ? `<div class="seg"><button data-lockshow="1" class="${s.showLocks ? 'on' : ''}">On</button><button data-lockshow="0" class="${!s.showLocks ? 'on' : ''}">Off</button></div>` : `<span>${s.showLocks ? 'On' : 'Off'}</span>`}
+      </div>
+    </div>
+    ${host
+      ? `<button class="primary full" id="start" ${n < S.minPlayers ? 'disabled' : ''}>${n < S.minPlayers ? `Need ${S.minPlayers - n} more agent${S.minPlayers - n === 1 ? '' : 's'}` : 'Start game'}</button>`
+      : `<p class="center muted">Waiting for the host to start…</p>`}
+  `;
+  document.getElementById('leave').onclick = async () => { if (await api('leave')) leaveLocal(); };
+  if (!host) return;
+  document.getElementById('start').onclick = () => api('start');
+  $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => api('kick', { target: b.dataset.kick }));
+  $app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => api('settings', { patch: { [b.dataset.step]: s[b.dataset.step] + Number(b.dataset.d) } }));
+  $app.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => api('settings', { patch: { modeSelect: b.dataset.ms } }));
+  $app.querySelectorAll('[data-lockshow]').forEach(b => b.onclick = () => api('settings', { patch: { showLocks: b.dataset.lockshow === '1' } }));
+  $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    const id = b.dataset.mode;
+    if (b.dataset.multi === '1') {
+      const pool = s.pool.includes(id) ? s.pool.filter(x => x !== id) : [...s.pool, id];
+      if (!pool.length) return toast('Keep at least one mode in the pool.');
+      api('settings', { patch: { pool } });
+    } else api('settings', { patch: { mode: id } });
+  });
+  $app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    const c = b.dataset.cat;
+    const cats = s.categories.includes(c) ? s.categories.filter(x => x !== c) : [...s.categories, c];
+    if (!cats.length) return toast('Keep at least one category on.');
+    api('settings', { patch: { categories: cats } });
+  });
+}
+
+function identityCard(g) {
+  if (g.isRogue) return `
+    <div class="dossier rogue"><span class="stamp">Rogue</span>
+      <div class="label">Your role</div>
+      <div class="big">Rogue Agent</div>
+      <div style="margin-top:6px">You have no partner. Get someone to make contact with you. Open an agent's channel to see a hint about their codeword.</div>
+    </div>`;
+  return `
+    <div class="dossier"><span class="stamp">Classified</span>
+      <div class="label">Your codeword · ${esc(g.category)}</div>
+      <div class="big">${esc(g.word)}</div>
+      <div style="margin-top:6px;font-size:14px">One other agent has this word. Answer signals by how well they <i>sound</i> like it.</div>
+    </div>`;
+}
+
+function incomingOf(g, id) { return Object.keys(g.locks).filter(k => g.locks[k] === id); }
+function renderRound() {
+  const g = S.game; const me = S.me;
+  g.incomingLocks = incomingOf(g, me);
+  const otherLocks = Object.entries(g.locks).filter(([from, to]) => from !== me && to !== me);
+  const others = S.players.filter(p => p.id !== me);
+  const incoming = g.messages.filter(m => m.to === me && !m.answer);
+  $app.innerHTML = `
+    <div class="topbar"><span>Round ${S.round}/${S.settings.rounds} · ${esc(g.modeName)}</span><span>${esc(S.code)}</span></div>
+    ${identityCard(g)}
+    ${g.knocked ? `<div class="card alertred">You've been burned this round. Sit tight until it ends.</div>` : ''}
+    ${g.incomingLocks.length && !g.knocked ? `<div class="card alert">${g.incomingLocks.map(nameOf).join(', ')} ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock onto them too to make contact.</div>` : ''}
+    ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock onto you.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
+    ${incoming.length && !g.knocked ? `<h2>Incoming signals</h2><div class="card">${incoming.map(m => `
+      <div class="msg"><div><div class="muted" style="font-size:13px">${nameOf(m.from)} sent</div><div class="word">${esc(m.text)}</div></div>
+      <div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small primary" data-ans="yes" data-id="${m.id}">Yes</button></div></div>`).join('')}</div>` : ''}
+    ${otherLocks.length ? `<h2>Lock-ons</h2><div class="card">${otherLocks.map(([f, t]) => `<div class="msg"><span>${nameOf(f)}</span><span class="muted">locked onto</span><span>${nameOf(t)}</span></div>`).join('')}</div>` : ''}
+    <h2>Agents</h2>
+    <div class="card">
+      ${others.map(p => {
+        const sent = g.messages.filter(m => m.from === me && m.to === p.id);
+        const yes = sent.filter(m => m.answer === 'yes').length, no = sent.filter(m => m.answer === 'no').length;
+        const pending = sent.some(m => !m.answer);
+        return `<div class="player" data-open="${p.id}" style="cursor:pointer">
+          <span class="dot ${p.connected ? '' : 'off'}"></span>
+          <span class="grow">${esc(p.name)}</span>
+          ${p.knocked ? '<span class="tag red">Burned</span>' : ''}
+          ${g.myLock === p.id ? '<span class="tag gold">Locked</span>' : ''}
+          ${g.locks[p.id] && g.locks[p.id] === me ? '<span class="tag gold">On you</span>' : ''}
+          ${sent.length ? `<span class="hint"><span class="yes">${yes}✓</span> <span class="no">${no}✗</span>${pending ? ' · …' : ''}</span>` : ''}
+          <span class="muted">›</span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${g.feed.length ? `<h2>Field reports</h2><div class="card feed">${g.feed.slice().reverse().map(f => `<div>${esc(f)}</div>`).join('')}</div>` : ''}
+    ${isHost() ? `<button class="danger full" style="margin-top:18px" id="endround">End round (no winner)</button>` : ''}
+  `;
+  $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
+  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
+  const ul = document.getElementById('unlock'); if (ul) ul.onclick = () => api('lock', { target: null });
+  const er = document.getElementById('endround'); if (er) er.onclick = () => { if (er.dataset.c) api('endRound'); else { er.dataset.c = 1; er.textContent = 'Tap again to end the round'; } };
+}
+
+function renderThread() {
+  const g = S.game; const me = S.me; const id = ui.thread;
+  g.incomingLocks = incomingOf(g, me);
+  const p = S.players.find(x => x.id === id);
+  if (!p) { ui.thread = null; return render(); }
+  const msgs = g.messages.filter(m => (m.from === me && m.to === id) || (m.from === id && m.to === me)).sort((a, b) => a.t - b.t);
+  const pendingOut = msgs.some(m => m.from === me && !m.answer);
+  const hand = g.hands[id] || [];
+  const canAct = !g.knocked && !p.knocked;
+  const locked = g.myLock === id;
+  const theyLocked = g.incomingLocks.includes(id);
+  $app.innerHTML = `
+    <button class="back" id="back">‹ All agents</button>
+    <div class="row" style="margin:6px 0 4px"><h1 style="margin:0;font-size:22px;letter-spacing:.12em" class="grow">${esc(p.name)}</h1>${p.knocked ? '<span class="tag red">Burned</span>' : ''}</div>
+    ${g.isRogue && g.intel[id] ? `<div class="card alertred"><div class="muted" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Intel on their codeword</div><div class="word" style="font-size:20px;margin-top:2px">${esc(g.intel[id])}</div></div>` : ''}
+    ${theyLocked && canAct ? `<div class="card alert">${esc(p.name)} has locked onto you.</div>` : ''}
+    ${g.locks[id] && g.locks[id] !== me ? `<div class="card muted">${esc(p.name)} is locked onto ${nameOf(g.locks[id])}.</div>` : ''}
+    <h2>Channel</h2>
+    <div class="card">
+      ${msgs.length ? msgs.map(m => m.from === me
+        ? `<div class="msg"><div><div class="muted" style="font-size:13px">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? `<span class="${m.answer}">${m.answer.toUpperCase()}</span>` : '<span class="muted">waiting…</span>'}</div></div>`
+        : `<div class="msg"><div><div class="muted" style="font-size:13px">They sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer
+            ? `<span class="muted" style="font-size:13px">you said </span><span class="${m.answer}">${m.answer.toUpperCase()}</span>`
+            : `<div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small primary" data-ans="yes" data-id="${m.id}">Yes</button></div>`}</div></div>`).join('')
+        : '<div class="muted">No signals yet.</div>'}
+    </div>
+    ${canAct ? `
+      <h2>Send a signal</h2>
+      ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
+        <div class="chips">${hand.map(w => `<button class="chip handchip ${ui.sel === w ? 'sel' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+        <button class="primary full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}
+      <h2>Make contact</h2>
+      ${locked
+        ? `<button class="full" id="lock">Cancel lock-in</button><p class="hint">If ${esc(p.name)} locks onto you too, you make contact. Right partner: you win the round. Wrong: you're both burned.</p>`
+        : `<button class="primary full" id="lock" style="background:#7a2a24;border-color:#7a2a24;color:#fff">${ui.lockConfirm === id ? 'Tap again to confirm' : `Lock onto ${esc(p.name)}`}</button>
+           <p class="hint">${g.myLock ? `This replaces your lock on ${nameOf(g.myLock)}. ` : ''}You make contact only when you both lock onto each other.</p>`}
+    ` : ''}
+  `;
+  document.getElementById('back').onclick = () => { ui.thread = null; render(); };
+  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
+  $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
+  const sb = document.getElementById('send'); if (sb) sb.onclick = async () => { if (!ui.sel) return; const w = ui.sel; ui.sel = null; await api('send', { to: id, word: w }); };
+  const lb = document.getElementById('lock'); if (lb) lb.onclick = () => {
+    if (locked) return api('lock', { target: null });
+    if (ui.lockConfirm !== id) { ui.lockConfirm = id; return render(); }
+    ui.lockConfirm = null; api('lock', { target: id });
+  };
+}
+
+function scoreboard() {
+  return `<div class="card">${S.players.slice().sort((a, b) => b.score - a.score).map((p, i) => `
+    <div class="player"><span class="muted" style="width:20px">${i + 1}</span><span class="grow">${esc(p.name)}${p.id === S.me ? ' <span class="muted">(you)</span>' : ''}</span><span class="score">${p.score}</span></div>`).join('')}</div>`;
+}
+
+function renderRoundEnd() {
+  const g = S.game; const r = g.result || { type: 'none' };
+  let headline, sub = '';
+  if (r.type === 'pair') { headline = 'Contact made'; sub = `${nameOf(r.a)} and ${nameOf(r.b)} found each other. +${S.settings.pointsWin} each.`; }
+  else if (r.type === 'rogue') { headline = 'The Rogue wins'; sub = `${nameOf(r.rogue)} tricked ${nameOf(r.victim)} into making contact. +${S.settings.pointsRogue}.`; }
+  else { headline = 'No contact'; sub = r.forced ? 'The host ended the round.' : 'Every agent was burned.'; }
+  $app.innerHTML = `
+    <div class="topbar"><span>Round ${S.round}/${S.settings.rounds} · ${esc(g.modeName)}</span><span>${esc(S.code)}</span></div>
+    <h1 style="font-size:24px;letter-spacing:.14em">${headline}</h1>
+    <p class="sub">${sub}</p>
+    <h2>Declassified</h2>
+    <div class="card">
+      ${g.reveal.pairs.map(p => `<div class="player"><span class="grow">${nameOf(p.a)} & ${nameOf(p.b)}</span><span class="word">${esc(p.word)}</span></div>`).join('')}
+      ${g.reveal.rogueId ? `<div class="player"><span class="grow">${nameOf(g.reveal.rogueId)}</span><span class="tag red">Rogue</span></div>` : ''}
+    </div>
+    <h2>Scores</h2>
+    ${scoreboard()}
+    ${isHost() ? `<button class="primary full" id="next">${g.isLastRound ? 'See final scores' : 'Next round'}</button>` : `<p class="center muted">Waiting for the host…</p>`}
+  `;
+  const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
+}
+
+function renderGameEnd() {
+  const sorted = S.players.slice().sort((a, b) => b.score - a.score);
+  const top = sorted[0]?.score; const winners = sorted.filter(p => p.score === top);
+  $app.innerHTML = `
+    <div class="topbar"><span>Game over</span><span>${esc(S.code)}</span></div>
+    <h1 style="font-size:24px;letter-spacing:.14em">Mission complete</h1>
+    <p class="sub">${winners.map(p => esc(p.name)).join(' & ')} ${winners.length > 1 ? 'tie' : 'wins'} with ${top} point${top === 1 ? '' : 's'}.</p>
+    ${scoreboard()}
+    ${isHost() ? `<button class="primary full" id="lobby">Back to lobby</button>` : `<p class="center muted">Waiting for the host…</p>`}
+  `;
+  const lb = document.getElementById('lobby'); if (lb) lb.onclick = () => api('toLobby');
+}
+
+if (session) connect(); else renderHome();
+</script>
+</body>
+</html>

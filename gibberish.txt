@@ -1,0 +1,12 @@
+# Codespeak words: one per line. Lines starting with # are ignored.
+# These are placeholders. Replace them with your own list.
+kiki
+bouba
+striffle
+bomfos
+kerlump
+takete
+maluma
+zizzik
+lomolo
+snorp
