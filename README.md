@@ -13,6 +13,14 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - Round reveal, scoreboard and final results
 - Spectrum, Frequency and Insignia appear in the lobby as "soon"
 
+## Home-screen app
+
+Add the site to your home screen (Safari: Share → Add to Home Screen; Chrome: menu → Install app or Add to Home screen). It opens full screen with its own icon, like a normal app.
+
+The app keeps a copy of itself on the phone. When the Render server is asleep, it opens straight away and shows an "Establishing contact" screen until the server wakes up, then carries on by itself. With no internet, it shows a "No signal" screen and reconnects when you're back online. The very first visit on a phone still has to wait for the server, because nothing has been saved yet.
+
+Icons live in `public/icons`. To change the icon, edit `public/icons/icon.svg` and export new PNGs at the same sizes. After changing the app's files, bump `VERSION` in `public/sw.js` so phones pick up the new copy.
+
 ## Run it locally
 
 No packages to install. Needs Node 18 or newer.
@@ -36,4 +44,6 @@ Games live in the server's memory, so a restart or redeploy ends any games in pr
 
 - `server.js`: game logic, lobby and live updates
 - `public/index.html`: the phone screens
+- `public/sw.js`: saves the app on the phone and handles the wake-up screen
+- `public/manifest.webmanifest`: app name, colours and icons for the home screen
 - `words.csv`: codewords with their categories and Rogue hints. Edit this to change the word list.

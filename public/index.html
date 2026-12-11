@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141210">
+<meta name="description" content="Find your partner. Trust no one.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Countersign">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>Countersign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +27,28 @@
     --mono: "Space Mono", ui-monospace, Menlo, monospace;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 var(--body); }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 var(--body); overscroll-behavior: none; }
+  body { padding-top: env(safe-area-inset-top); -webkit-text-size-adjust: 100%; }
+  button, .player, .chip { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  /* In the home-screen app, keep the black bar under the phone's status bar */
+  @media (display-mode: standalone) { body { background: linear-gradient(var(--ink) 0 env(safe-area-inset-top), var(--bg) 0); } }
+  /* Wake-up screen */
+  .wake { text-align: center; }
+  .wake .hero { text-align: left; }
+  .wake .hero .ring { animation: pulse 1.6s ease-in-out infinite; }
+  .wake .ping { position: absolute; right: 30px; top: 20px; width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--ink); animation: ping 2s ease-out infinite; }
+  .wake .ping.b { animation-delay: 1s; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  @keyframes ping { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+  .wake .title { font: 400 34px var(--display); letter-spacing: 3px; text-transform: uppercase; margin: 26px 0 6px; }
+  .wake .clock { font: 700 22px var(--mono); margin: 14px 0; }
+  .wake .bars { display: flex; justify-content: center; gap: 6px; height: 34px; align-items: flex-end; margin: 18px 0 6px; }
+  .wake .bars span { width: 10px; background: var(--ink); animation: bar 1.2s ease-in-out infinite; }
+  .wake .bars span:nth-child(1) { height: 30%; } .wake .bars span:nth-child(2) { height: 55%; animation-delay: .15s; }
+  .wake .bars span:nth-child(3) { height: 80%; animation-delay: .3s; } .wake .bars span:nth-child(4) { height: 100%; animation-delay: .45s; }
+  .wake.offline .bars span { animation: none; opacity: .25; } .wake.offline .bars span:nth-child(1) { opacity: 1; background: var(--red); }
+  @keyframes bar { 50% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .wake * { animation: none !important; } }
   #app { max-width: 520px; margin: 0 auto; padding: 0 20px calc(32px + env(safe-area-inset-bottom)); min-height: 100vh; }
   h1 { font-family: var(--display); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; font-size: 30px; margin: 20px 0 4px; line-height: 1; }
   h2 { font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: 4px; text-transform: uppercase; margin: 22px 0 8px; }
@@ -445,7 +476,69 @@ function renderGameEnd() {
   const lb = document.getElementById('lobby'); if (lb) lb.onclick = () => api('toLobby');
 }
 
-if (session) connect(); else renderHome();
+// ---------- Waking the server ----------
+// Render's free plan puts the server to sleep when nobody is playing. The saved copy of the
+// app opens straight away and shows this screen until headquarters answers.
+async function serverReady() {
+  try {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
+    const r = await fetch('/health', { cache: 'no-store', signal: c.signal }); clearTimeout(t);
+    return r.ok && r.headers.get('X-Countersign') === '1';
+  } catch (e) { return false; }
+}
+let waking = null;
+function renderWake() {
+  const secs = Math.floor((Date.now() - waking.started) / 1000);
+  const offline = !navigator.onLine;
+  const slow = secs >= 90;
+  const clock = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+  const key = offline ? 'off' : slow ? 'slow' : 'wait';
+  // Only redraw when the message changes, so the animations keep running smoothly.
+  if (waking.key === key && $app.querySelector('.wake')) { const c = $app.querySelector('.clock'); if (c) c.textContent = clock; return; }
+  waking.key = key;
+  $app.innerHTML = `
+    <div class="wake ${offline ? 'offline' : ''}">
+      <div class="hero"><div class="sun"></div><div class="ping"></div><div class="ping b"></div><div class="ring"></div>${AGENT_SVG}<div class="bar"></div><div class="pre">A GAME OF</div><h1>Counter<br>sign</h1></div>
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="title" role="status">${offline ? 'No signal' : slow ? 'Still trying…' : 'Establishing contact'}</div>
+      <p class="sub" style="font-weight:600;margin:0 auto;max-width:300px">${offline
+        ? "You're offline. Countersign will reconnect as soon as you're back."
+        : slow ? 'Headquarters is taking longer than usual. Keep this open, or try again.'
+        : 'Headquarters is waking up. This can take up to a minute.'}</p>
+      ${offline ? '' : `<div class="clock">${clock}</div>`}
+      ${slow || offline ? '<button class="dark" id="retry" style="margin-top:12px">Try again</button>' : ''}
+    </div>`;
+  const rb = document.getElementById('retry'); if (rb) rb.onclick = () => poll(true);
+}
+async function poll(now) {
+  if (!waking) return;
+  clearTimeout(waking.timer);
+  if (navigator.onLine && await serverReady()) return finishWake();
+  if (!waking) return;
+  renderWake();
+  waking.timer = setTimeout(poll, 2500);
+}
+function finishWake() {
+  if (waking) { clearTimeout(waking.timer); clearInterval(waking.tick); waking = null; }
+  if (session) connect(); else renderHome();
+}
+async function boot() {
+  if (waking) return;
+  if (navigator.onLine && await serverReady()) return finishWake();
+  waking = { started: Date.now() };
+  renderWake();
+  waking.tick = setInterval(() => { if (waking) renderWake(); }, 1000);
+  waking.timer = setTimeout(poll, 2500);
+}
+addEventListener('online', () => { if (waking) poll(true); });
+addEventListener('offline', () => { if (waking) renderWake(); });
+// Phones pause background apps: when Countersign comes back, make sure it is still connected.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || waking) return;
+  if (session && (!es || es.readyState === EventSource.CLOSED)) { if (es) es.close(); es = null; boot(); }
+});
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+boot();
 </script>
 </body>
 </html>

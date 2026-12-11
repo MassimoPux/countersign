@@ -341,9 +341,17 @@ function handle(body) {
 }
 
 // ---------- HTTP ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  // Marks responses as coming from the real game server (the app uses this to tell
+  // a sleeping Render instance apart from a live one).
+  res.setHeader('X-Countersign', '1');
+  if (url.pathname === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end('{"ok":true}');
+    return;
+  }
   if (url.pathname === '/events') {
     const room = rooms.get(url.searchParams.get('code'));
     const pid = url.searchParams.get('pid');
@@ -383,7 +391,11 @@ const server = http.createServer((req, res) => {
   if (!full.startsWith(path.join(__dirname, 'public'))) { res.writeHead(403); res.end(); return; }
   fs.readFile(full, (e, buf) => {
     if (e) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }); res.end(buf);
+    const headers = { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' };
+    if (file === '/sw.js') { headers['Cache-Control'] = 'no-cache'; headers['Service-Worker-Allowed'] = '/'; }
+    else if (file === '/index.html') headers['Cache-Control'] = 'no-cache';
+    else headers['Cache-Control'] = 'public, max-age=86400';
+    res.writeHead(200, headers); res.end(buf);
   });
 });
 
