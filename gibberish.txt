@@ -1,12 +1,508 @@
 # Codespeak words: one per line. Lines starting with # are ignored.
-# These are placeholders. Replace them with your own list.
-kiki
-bouba
-striffle
-bomfos
-kerlump
-takete
-maluma
-zizzik
-lomolo
-snorp
+# Every word is nonsense but carries a feeling (the Bouba-Kiki effect).
+# Grouped by the feeling each word suggests; the game deals them at random.
+
+# ===== Single feelings =====
+# Big
+gromboda
+bulgoth
+moombarra
+dromboloth
+bawoom
+ogglebor
+brogdumo
+ombadrog
+
+# Small
+tibbit
+pipsik
+mitchit
+tiddik
+pittik
+minnik
+fipsit
+tilpi
+
+# Cute
+mimbi
+pomwee
+nibbo
+tuppymoo
+minnolu
+nuffali
+pobbelu
+
+# Ugly
+gronk
+skurgle
+blorg
+grukk
+snergle
+glurb
+krogmash
+
+# Sharp
+skitek
+krizzit
+tekkiz
+zekri
+pikzet
+sketzi
+kitzak
+
+# Round
+bomulu
+lomoba
+oomblo
+nulobo
+molubu
+wollumo
+
+# Soft
+lufoshi
+shumolla
+felomi
+wuffeli
+nallowa
+fumishi
+
+# Rough
+grizzak
+kruttog
+skorrik
+brakkuz
+graggit
+zurrkat
+
+# Hot
+sazzra
+tsahki
+hessiru
+fazzorai
+pashrak
+ssazhi
+
+# Cold
+skeeli
+tsiri
+kleevish
+nieska
+skivrin
+vikkeli
+
+# Wet
+glupple
+shlorp
+wuloosh
+lupsha
+plimmo
+bloshi
+
+# Dry
+krakta
+kassik
+taffrak
+chakkit
+kretta
+saktar
+
+# Bright
+zeelim
+tilleen
+pleevi
+sivvelin
+kweeli
+seelitz
+
+# Dark
+dunmoro
+grommulun
+olmagun
+drovum
+oolmog
+murnadoh
+
+# Loud
+brakkadan
+takkabraa
+bwagga
+gadarrak
+hrakkadoo
+krumbalak
+
+# Quiet
+shiffa
+wushi
+hoffli
+shuwen
+sillith
+feshoo
+
+# Fast
+tziff
+vritt
+zaffik
+swikka
+zwikti
+zikkit
+
+# Slow
+lumbuloo
+goomolum
+lummolo
+oomalor
+wumbolo
+mooluva
+
+# Heavy
+dungob
+gubbadum
+ommdug
+bodroog
+grummod
+duggabor
+
+# Light (weight)
+fliffa
+piffli
+lissifa
+fleeli
+hiffel
+ellifee
+
+# Old
+grothmor
+morrath
+vorrogath
+thummoth
+graumel
+durroch
+
+# New
+zentix
+zinnet
+kweezo
+plixa
+tezzari
+vinnex
+
+# Sweet
+melleena
+noolie
+mimmala
+nenniloo
+meelu
+lummaree
+
+# Sour/bitter
+skwekki
+tekkish
+aktrik
+skeffek
+chikkra
+ikkoosh
+
+# Scary
+zhogrom
+vraxul
+skrevvoth
+grahzul
+morgrask
+druzhaak
+
+# Gentle
+wennalo
+loonafi
+hummali
+nollawen
+willoni
+aloweni
+
+# Fancy
+pellisandre
+zavarelle
+lorvenay
+esquivelle
+bellivoire
+travenesse
+
+# Scruffy
+flummuck
+hobbagrush
+mubbleskat
+sklobba
+drobbadug
+frosslik
+
+# Natural
+ellowan
+oruvel
+thallowin
+verruna
+lamboa
+wenduro
+
+# Mechanical
+zaxit
+vrenkx
+tikkzar
+brattex
+gerranx
+zeddakor
+
+# Happy
+bindilee
+jibbalee
+lalaroo
+pimbaloo
+ziddalee
+fabbanee
+
+# Sad
+woomlo
+molloh
+lummuh
+owolo
+nuwolo
+ulomo
+
+# ===== Two feelings at once =====
+# Hot + bright
+sazzeeli
+fazzileen
+tsheeza
+
+# Hot + loud
+hrazzakka
+bazzrakka
+pazzagrak
+
+# Hot + dry
+sakkazza
+krazzta
+tazzarak
+
+# Hot + sour
+tsakkish
+pazzikra
+ssekkra
+
+# Cold + bright
+kleevisk
+tsilleek
+skiveli
+
+# Cold + dark
+vikmorr
+nieskol
+skuvrom
+
+# Cold + quiet
+tsishu
+skeffeli
+wisskeel
+
+# Cold + wet
+glissku
+shlivvik
+plikkeesh
+
+# Wet + big
+wuloomba
+gluombor
+shlombodu
+
+# Wet + slow
+shloomolu
+luppolum
+shlummolu
+
+# Wet + ugly
+glurbloosh
+skurglupp
+blorgoosh
+
+# Wet + natural
+verrulup
+glumbuva
+ellowoosh
+
+# Sour + wet
+shlekki
+ikkupla
+lekkoosh
+
+# Small + cute
+mimbit
+pippimoo
+tinnolu
+
+# Small + fast
+fitzik
+pittzi
+swikkit
+
+# Small + sharp
+tikzit
+pikkiz
+kizzip
+
+# Big + slow
+gromoolum
+oombulor
+bodroomu
+
+# Big + loud
+groddabak
+bwomgadar
+brombakka
+
+# Heavy + slow
+dungolum
+gubbalom
+ommdurro
+
+# Heavy + dark
+drogmun
+grumnog
+durrombo
+
+# Light + fast
+fliffik
+sviffli
+zeffli
+
+# Light + soft
+fumiffa
+lishofi
+wiffoli
+
+# Soft + sweet
+mennofi
+noolushi
+shumeelu
+
+# Sweet + sticky
+gluppeela
+lupnoolie
+meeloosh
+
+# Sour + sharp
+skekki
+tekkrish
+zikkoosh
+
+# Rough + loud
+grizzakka
+brakkurrg
+kruttadak
+
+# Natural + rough
+thallogrik
+grizzowan
+oruvak
+
+# Dry + old
+kraggath
+taffroch
+morrakta
+
+# Old + dark
+grommath
+vorrdunn
+thummorog
+
+# Old + fancy
+vorrelle
+grothandre
+morravesse
+
+# Fancy + bright
+sivvarelle
+pleevenay
+kweelique
+
+# Scruffy + rough
+hobbagrik
+sklozzug
+frosskug
+
+# Scruffy + ugly
+glurbosh
+snergaflok
+drobbaglurk
+
+# New + mechanical
+zentrax
+vinnekx
+kweezor
+
+# Mechanical + loud
+krattadak
+brakkatex
+gadrrex
+
+# Mechanical + fast
+zaxtikk
+vrittex
+zwikkor
+
+# Fast + sharp
+tzikket
+vritzek
+skizzaf
+
+# Scary + dark
+zhommoth
+vraxmor
+grahdun
+
+# Scary + sharp
+skrezzik
+vraxzik
+krizzhak
+
+# Scary + big
+zhogromba
+druzhbor
+vrombadul
+
+# Gentle + slow
+wennolum
+lunnoomo
+hummaloo
+
+# Gentle + quiet
+shuwennel
+willoshi
+nollafeesh
+
+# Quiet + dark
+shummolo
+hoffmuro
+wushdun
+
+# Happy + bright
+jibbaleen
+pimbazeel
+lalazeeli
+
+# Happy + loud
+bwaggalee
+takkabimmi
+jibbadakka
+
+# Happy + fast
+zibbalik
+swikkalee
+tziffalim
+
+# Sad + slow
+woomoloo
+mollumbo
+nuwolum
+
+# Sad + dark
+mollogrum
+oolwomm
+durnolo
