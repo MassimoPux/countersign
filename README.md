@@ -7,9 +7,10 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - Lobby with a 4-digit code, up to 15 players, host can remove players
 - Host settings: number of rounds, a set mode or a random mode from a pool each round, word categories, points, and whether everyone can see who has locked onto whom (on by default)
 - Random pairing each round, plus the Rogue Agent for odd player counts
-- **Codespeak** mode: send a nonsense word from a dealt hand, the other agent answers yes or no. Words that look or sound too close to a codeword in play are never dealt.
+- **Codespeak** mode: send a nonsense word from a dealt hand; the other agent rates how well it fits their codeword: Absurd!, Doubtful., Hmph., True. or Indubitably! Words that look or sound too close to a codeword in play are never dealt.
 - Rogue sees a hint about each agent's codeword in that agent's channel
 - Lock-ins: both agents must lock onto each other. Right partner wins the round, Rogue wins if someone makes contact with them, wrong partners are both burned.
+- When agents make contact, everyone watches their conversation replay message by message
 - Round reveal, scoreboard and final results
 - Spectrum, Frequency and Insignia appear in the lobby as "soon"
 

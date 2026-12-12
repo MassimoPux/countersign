@@ -122,8 +122,33 @@
   .msg { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 2px solid var(--ink); }
   .msg:last-child { border-bottom: 0; }
   .msg .from { font-size: 11px; letter-spacing: 2px; font-weight: 600; text-transform: uppercase; }
-  .yes { font: 400 18px var(--display); letter-spacing: 2px; color: var(--ink); }
-  .no { font: 400 18px var(--display); letter-spacing: 2px; color: var(--red); }
+  /* Five-point answers: 1 Absurd! … 5 Indubitably! */
+  .ans { font: 400 17px var(--display); letter-spacing: 1px; white-space: nowrap; }
+  .ans.a1, .ans.a2 { color: var(--red); } .ans.a3 { color: var(--muted); } .ans.a4, .ans.a5 { color: var(--ink); }
+  .ansgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .ansgrid button { grid-column: span 2; padding: 8px 4px; font-size: 15px; letter-spacing: 1px; min-height: 46px; }
+  .ansgrid button.a4, .ansgrid button.a5 { grid-column: span 3; }
+  .ansgrid .a1 { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .ansgrid .a2 { border-color: var(--red); color: var(--red); }
+  .ansgrid .a3 { border-color: var(--muted); color: var(--muted); }
+  .ansgrid .a5 { background: var(--ink); color: var(--bg); }
+  .bars5 { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
+  .bars5 i { width: 5px; display: block; background: var(--ink); }
+  .bars5 i.lo { background: var(--red); } .bars5 i.mid { background: var(--muted); }
+  /* Contact replay */
+  .replay { border: 3px solid var(--ink); padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+  .bub { max-width: 78%; padding: 8px 12px; border: 2px solid var(--ink); background: var(--bg); }
+  .bub .who { font: 600 10px var(--body); letter-spacing: 2px; text-transform: uppercase; opacity: .75; }
+  .bub.l { align-self: flex-start; } .bub.r { align-self: flex-end; text-align: right; }
+  .bub.sig { background: var(--ink); color: var(--bg); }
+  .bub.sig .word { font-size: 20px; }
+  .stamp { align-self: center; font: 400 14px var(--display); letter-spacing: 3px; text-transform: uppercase; color: var(--red); border: 3px solid var(--red); padding: 4px 12px; transform: rotate(-3deg); }
+  .stamp.final { font-size: 26px; letter-spacing: 6px; background: var(--red); color: var(--bg); transform: rotate(-4deg); margin-top: 6px; }
+  .pop { animation: pop .38s cubic-bezier(.2, 1.5, .5, 1) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.7); } to { opacity: 1; } }
+  .stamp.pop { animation: stamp .4s cubic-bezier(.2, 1.6, .5, 1) both; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-3deg) scale(1.8); } to { opacity: 1; transform: rotate(-3deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pop, .stamp.pop { animation: none; } }
   .yn button { min-width: 60px; }
   .lockon { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--bg); padding: 10px 14px; margin: 6px 0; font: 400 15px var(--display); letter-spacing: 2px; text-transform: uppercase; }
   .lockon svg { width: 54px; height: 12px; flex: none; }
@@ -220,9 +245,16 @@ function leaveLocal(msg) { if (es) es.close(); es = null; S = null; RAW = null; 
 const players = () => S.players;
 const nameOf = id => esc(S.players.find(p => p.id === id)?.name || '?');
 const isHost = () => !!RAW && RAW.hostId === RAW.me;
+const ANSWERS = { 1: 'Absurd!', 2: 'Doubtful.', 3: 'Hmph.', 4: 'True.', 5: 'Indubitably!' };
+const ansLabel = a => `<span class="ans a${a}">${ANSWERS[a] || ''}</span>`;
+// Five answer buttons, worst to best: three on the first row, two on the second
+const ansButtons = id => `<div class="ansgrid">${[1, 2, 3, 4, 5].map(a => `<button class="small a${a}" data-ans="${a}" data-id="${id}">${ANSWERS[a]}</button>`).join('')}</div>`;
+// Tiny bar chart of the answers you've had from an agent (taller = more agreement)
+const miniBars = list => `<span class="bars5" aria-label="Answers">${list.slice(-8).map(a => `<i class="${a <= 2 ? 'lo' : a === 3 ? 'mid' : ''}" style="height:${a * 3 + 1}px"></i>`).join('')}</span>`;
 
 // ---------- Render ----------
 function render() {
+  if (S && S.phase !== 'roundEnd') clearTimeout(replayTimer);
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
   if (S.phase === 'round') return ui.thread ? renderThread() : renderRound();
@@ -408,14 +440,14 @@ function renderRound() {
     ${g.incomingLocks.length && !g.knocked ? `<div class="card alert"><b>${g.incomingLocks.map(nameOf).join(', ')}</b> ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock on back to make contact.</div>` : ''}
     ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock on back.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
     ${incoming.length && !g.knocked ? `<h2>Incoming signal${incoming.length > 1 ? 's' : ''}</h2>${incoming.map(m => `
-      <div class="card row" style="margin:8px 0"><div class="grow"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div><div class="word" style="font-size:24px">${esc(m.text)}</div></div>
-      <div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small dark" data-ans="yes" data-id="${m.id}">Yes</button></div></div>`).join('')}` : ''}
+      <div class="card" style="margin:8px 0"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div><div class="word" style="font-size:24px">${esc(m.text)}</div>
+      ${ansButtons(m.id)}</div>`).join('')}` : ''}
     ${otherLocks.length ? `<h2>Lock-ons</h2>${otherLocks.map(([f, t]) => `<div class="lockon"><span>${nameOf(f)}</span>${ARROW}<span class="grow">${nameOf(t)}</span><span style="font:600 11px var(--body);letter-spacing:2px;color:var(--redsoft)">LOCKED ON</span></div>`).join('')}` : ''}
     <h2>Agents</h2>
     <div>
       ${others.map(p => {
         const sent = g.messages.filter(m => m.from === me && m.to === p.id);
-        const yes = sent.filter(m => m.answer === 'yes').length, no = sent.filter(m => m.answer === 'no').length;
+        const answered = sent.filter(m => m.answer).map(m => m.answer);
         const pending = sent.some(m => !m.answer);
         return `<div class="player ${p.knocked ? 'out' : ''}" data-open="${p.id}" style="cursor:pointer" role="button" tabindex="0">
           <span class="dot ${p.connected ? '' : 'off'}"></span>
@@ -423,7 +455,7 @@ function renderRound() {
           ${p.knocked ? '<span class="tag">Burned</span>' : ''}
           ${g.myLock === p.id ? '<span class="tag gold">Locked</span>' : ''}
           ${g.locks[p.id] && g.locks[p.id] === me ? '<span class="tag red">On you</span>' : ''}
-          ${sent.length ? `<span class="tally">${yes}✓ ${no}✗${pending ? ' …' : ''}</span>` : ''}
+          ${answered.length ? miniBars(answered) : ''}${pending ? '<span class="tally">…</span>' : ''}
           <span style="font-family:var(--display)">›</span>
         </div>`;
       }).join('')}
@@ -433,7 +465,7 @@ function renderRound() {
     ${isHost() ? `<button class="danger full" style="margin-top:22px" id="endround">End round (no winner)</button>` : ''}
   `;
   $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
-  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
+  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
   const ul = document.getElementById('unlock'); if (ul) ul.onclick = () => api('lock', { target: null });
   bindDebugBar();
   const er = document.getElementById('endround'); if (er) er.onclick = () => { if (er.dataset.c) api('endRound'); else { er.dataset.c = 1; er.textContent = 'Tap again to end the round'; } };
@@ -460,10 +492,10 @@ function renderThread() {
     <h2>Channel</h2>
     <div class="card">
       ${msgs.length ? msgs.map(m => m.from === me
-        ? `<div class="msg"><div><div class="from">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? `<span class="${m.answer}">${m.answer.toUpperCase()}</span>` : '<span class="muted">waiting…</span>'}</div></div>`
-        : `<div class="msg"><div><div class="from">They sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer
-            ? `<span class="muted" style="font-size:13px">you said </span><span class="${m.answer}">${m.answer.toUpperCase()}</span>`
-            : `<div class="row yn"><button class="small" data-ans="no" data-id="${m.id}">No</button><button class="small dark" data-ans="yes" data-id="${m.id}">Yes</button></div>`}</div></div>`).join('')
+        ? `<div class="msg"><div><div class="from">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? ansLabel(m.answer) : '<span class="muted">waiting…</span>'}</div></div>`
+        : (m.answer
+            ? `<div class="msg"><div><div class="from">They sent</div><div class="word">${esc(m.text)}</div></div><div style="text-align:right"><div class="from" style="opacity:.7">You said</div>${ansLabel(m.answer)}</div></div>`
+            : `<div class="msg" style="display:block"><div class="from">They sent</div><div class="word">${esc(m.text)}</div>${ansButtons(m.id)}</div>`)).join('')
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
@@ -480,7 +512,7 @@ function renderThread() {
   `;
   bindDebugBar();
   document.getElementById('back').onclick = () => { ui.thread = null; render(); };
-  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
+  $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
   const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; api('redeal', { to: id }); };
   const sb = document.getElementById('send'); if (sb) sb.onclick = async () => { if (!ui.sel) return; const w = ui.sel; ui.sel = null; await api('send', { to: id, word: w }); };
@@ -496,8 +528,38 @@ function scoreboard() {
     <div class="player"><span style="font-family:var(--display);width:24px">${i + 1}</span><span class="grow">${esc(p.name)}${p.id === S.me ? ' <span style="font-weight:600;opacity:.6">(you)</span>' : ''}</span><span class="score">${p.score}</span></div>`).join('')}</div>`;
 }
 
+// ---------- Contact replay ----------
+// When agents make contact, everyone watches their conversation play back, one message at a time.
+let replayTimer = null;
+function replayItems(r) {
+  const left = r.type === 'pair' ? r.a : r.victim;
+  const items = (r.transcript || []).map(e => {
+    const side = e.from === left ? 'l' : 'r';
+    if (e.kind === 'signal') return `<div class="bub sig ${side}"><div class="who">${nameOf(e.from)}</div><div class="word">${esc(e.text)}</div></div>`;
+    if (e.kind === 'answer') return `<div class="bub ${side}"><div class="who">${nameOf(e.from)}</div>${ansLabel(e.answer)}</div>`;
+    return `<div class="stamp">${nameOf(e.from)} locks on</div>`;
+  });
+  items.push(`<div class="stamp final">${r.type === 'rogue' ? 'Deceived' : 'Contact'}</div>`);
+  return items;
+}
+function runReplay(items) {
+  clearTimeout(replayTimer);
+  const box = document.getElementById('replay'); if (!box) return;
+  if (ui.replay.shown >= items.length) { const sk = document.getElementById('skip'); if (sk) sk.remove(); return; }
+  replayTimer = setTimeout(() => {
+    const box2 = document.getElementById('replay'); if (!box2) return;
+    box2.insertAdjacentHTML('beforeend', items[ui.replay.shown].replace('class="', 'class="pop '));
+    const el = box2.lastElementChild; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    ui.replay.shown++;
+    runReplay(items);
+  }, ui.replay.shown === 0 ? 500 : 900);
+}
 function renderRoundEnd() {
   const g = S.game; const r = g.result || { type: 'none' };
+  clearTimeout(replayTimer);
+  const key = `${S.code}:${S.round}`;
+  if (!ui.replay || ui.replay.key !== key) ui.replay = { key, shown: 0 };
+  const items = (r.type === 'pair' || r.type === 'rogue') ? replayItems(r) : [];
   let headline, sub = '', red = false;
   if (r.type === 'pair') { headline = 'Contact made'; sub = `${nameOf(r.a)} and ${nameOf(r.b)} found each other. +${S.settings.pointsWin} each.`; }
   else if (r.type === 'rogue') { headline = 'The Rogue wins'; red = true; sub = `${nameOf(r.rogue)} tricked ${nameOf(r.victim)} into making contact. +${S.settings.pointsRogue}.`; }
@@ -506,6 +568,8 @@ function renderRoundEnd() {
     ${topbar(g)}
     <div class="headline ${red ? 'red' : ''}">${headline}</div>
     <p class="sub" style="font-weight:600">${sub}</p>
+    ${items.length ? `<div class="row" style="justify-content:space-between"><h2>${r.type === 'rogue' ? 'How it happened' : 'The winning conversation'}</h2>${ui.replay.shown < items.length ? '<button class="small ghost" id="skip" style="margin-top:12px">Skip ›</button>' : ''}</div>
+    <div class="replay" id="replay" aria-live="polite">${items.slice(0, ui.replay.shown).join('')}</div>` : ''}
     <h2>Declassified</h2>
     <div class="card">
       ${g.reveal.pairs.map(p => `<div class="player"><span class="grow">${nameOf(p.a)} &amp; ${nameOf(p.b)}</span><span class="word" style="font-size:15px">${esc(p.word)}</span></div>`).join('')}
@@ -516,6 +580,11 @@ function renderRoundEnd() {
     ${isHost() ? `<button class="primary full" style="margin-top:18px" id="next">${g.isLastRound ? 'Final scores' : 'Next round'}</button>` : `<p class="center" style="font:400 16px var(--display);letter-spacing:4px;margin-top:22px">WAITING FOR THE HOST…</p>`}
   `;
   bindDebugBar();
+  if (items.length) {
+    const sk = document.getElementById('skip');
+    if (sk) sk.onclick = () => { ui.replay.shown = items.length; render(); };
+    runReplay(items);
+  }
   const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
 }
 

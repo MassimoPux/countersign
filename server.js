@@ -125,7 +125,7 @@ function startRound(room) {
   room.rs = {
     mode, rogueId, partner, word, pairs,
     roundWords: pairs.map(p => p.word),
-    knocked: new Set(), locks: {}, messages: [], hands: {}, feed: [], result: null,
+    knocked: new Set(), locks: {}, lockAt: {}, messages: [], hands: {}, feed: [], result: null,
   };
   room.phase = 'round';
 }
@@ -142,17 +142,31 @@ function endRound(room, result) {
 function nameOf(room, id) { return room.players.get(id)?.name || '?'; }
 function addScore(room, id, n) { const p = room.players.get(id); if (p) p.score += n; }
 
+// The back-and-forth between two agents, in order, for the contact replay:
+// each signal, its answer, then both lock-ons.
+function transcript(room, a, b) {
+  const rs = room.rs; const ev = [];
+  for (const m of rs.messages) {
+    if (!((m.from === a && m.to === b) || (m.from === b && m.to === a))) continue;
+    ev.push({ kind: 'signal', from: m.from, text: m.text, t: m.t });
+    if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
+  }
+  ev.push({ kind: 'lock', from: a, t: rs.lockAt[a] || Date.now() });
+  ev.push({ kind: 'lock', from: b, t: rs.lockAt[b] || Date.now() });
+  ev.sort((x, y) => x.t - y.t);
+  return ev.map(({ t, ...e }) => e);
+}
 function resolveContact(room, a, b) {
   const rs = room.rs; const s = room.settings;
   if (rs.rogueId && (a === rs.rogueId || b === rs.rogueId)) {
     const victim = a === rs.rogueId ? b : a;
     addScore(room, rs.rogueId, s.pointsRogue);
-    endRound(room, { type: 'rogue', rogue: rs.rogueId, victim });
+    endRound(room, { type: 'rogue', rogue: rs.rogueId, victim, transcript: transcript(room, a, b) });
     return;
   }
   if (rs.partner[a] === b) {
     addScore(room, a, s.pointsWin); addScore(room, b, s.pointsWin);
-    endRound(room, { type: 'pair', a, b });
+    endRound(room, { type: 'pair', a, b, transcript: transcript(room, a, b) });
     return;
   }
   // Wrong contact: both burned
@@ -346,8 +360,10 @@ function handle(body) {
       const m = rs.messages.find(x => x.id === body.msgId);
       if (!m || m.to !== pid) throw err('That signal is not for you.');
       if (m.answer) throw err('Already answered.');
-      if (!['yes', 'no'].includes(body.answer)) throw err('Answer yes or no.');
-      m.answer = body.answer;
+      // 1 Absurd! · 2 Doubtful. · 3 Hmph. · 4 True. · 5 Indubitably!
+      const a = Number(body.answer);
+      if (![1, 2, 3, 4, 5].includes(a)) throw err('Pick an answer.');
+      m.answer = a; m.answeredAt = Date.now();
       break;
     }
     case 'lock': {
@@ -356,7 +372,7 @@ function handle(body) {
       const t = body.target;
       if (!t) { delete rs.locks[pid]; break; }
       if (t === pid || !room.players.has(t) || rs.knocked.has(t)) throw err('You cannot lock onto that agent.');
-      rs.locks[pid] = t;
+      rs.locks[pid] = t; rs.lockAt[pid] = Date.now();
       if (rs.locks[t] === pid) resolveContact(room, pid, t);
       break;
     }
