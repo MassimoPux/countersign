@@ -1,7 +1,7 @@
 // Countersign service worker
 // Keeps a copy of the app so it opens instantly, even while the Render server is asleep.
 // The page itself then shows the "waking up" screen until the server answers.
-const VERSION = 'cs-v2';
+const VERSION = 'cs-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 const NAV_TIMEOUT = 3500; // ms to wait for the live page before showing the saved copy
 
