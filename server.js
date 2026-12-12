@@ -7,6 +7,7 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const MIN_PLAYERS = 4;
+const DEBUG_MIN_PLAYERS = 2; // debug mode: enough for one pair
 const MAX_PLAYERS = 15;
 const HAND_SIZE = 6;
 
@@ -88,6 +89,7 @@ function defaultSettings() {
     pointsWrong: 1,
     pointsRogue: 4,
     showLocks: true,              // everyone can see who has locked onto whom
+    debug: false,                 // host can add bots and play as them to test the game
   };
 }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16); }
@@ -167,14 +169,14 @@ function handFor(room, from, to) {
   if (!rs.hands[k]) rs.hands[k] = dealHand(rs.roundWords);
   return rs.hands[k];
 }
-function view(room, pid) {
+function view(room, pid, inner) {
   const v = {
     code: room.code, me: pid, hostId: room.hostId, phase: room.phase,
     settings: room.settings, categories: CATEGORIES, modes: MODES,
-    minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
+    minPlayers: room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
     round: room.round,
     players: [...room.players.values()].map(p => ({
-      id: p.id, name: p.name, score: p.score, connected: p.connected,
+      id: p.id, name: p.name, score: p.score, connected: p.bot ? true : p.connected, bot: !!p.bot,
       knocked: room.rs && room.phase !== 'lobby' ? room.rs.knocked.has(p.id) : false,
     })),
   };
@@ -210,6 +212,13 @@ function view(room, pid) {
     }
     v.game = g;
   }
+  // Debug mode: the host also receives every bot's own view (so they can play as each bot)
+  // and a reveal of the pairs and Rogue.
+  if (!inner && room.settings.debug && pid === room.hostId) {
+    v.debugViews = {};
+    for (const p of room.players.values()) if (p.bot) v.debugViews[p.id] = view(room, p.id, true);
+    if (rs && room.phase === 'round') v.debugReveal = { pairs: rs.pairs, rogueId: rs.rogueId };
+  }
   return v;
 }
 
@@ -241,9 +250,15 @@ function handle(body) {
     broadcast(room);
     return { code: room.code, pid };
   }
-  const pid = body.pid; const me = room.players.get(pid);
+  let pid = body.pid; let me = room.players.get(pid);
   if (!me) throw err('You are not in this game.');
   const isHost = room.hostId === pid;
+  // Debug mode: the host can take a bot's in-round actions on its behalf.
+  if (body.as && ['send', 'answer', 'lock', 'redeal'].includes(type)) {
+    const bot = room.players.get(body.as);
+    if (!room.settings.debug || !isHost || !bot || !bot.bot) throw err('Only the host can control bots, in debug mode.');
+    pid = bot.id; me = bot;
+  }
   const rs = room.rs;
 
   switch (type) {
@@ -260,6 +275,20 @@ function handle(body) {
       if ('pointsWrong' in p) s.pointsWrong = int(p.pointsWrong, 0, 20);
       if ('pointsRogue' in p) s.pointsRogue = int(p.pointsRogue, 0, 20);
       if ('showLocks' in p) s.showLocks = !!p.showLocks;
+      if ('debug' in p) {
+        s.debug = !!p.debug;
+        if (!s.debug) for (const [id, pl] of room.players) if (pl.bot) room.players.delete(id); // turning it off removes the bots
+      }
+      break;
+    }
+    case 'addBot': {
+      if (!isHost || room.phase !== 'lobby') throw err('Only the host can add bots in the lobby.');
+      if (!room.settings.debug) throw err('Turn on debug mode first.');
+      if (room.players.size >= MAX_PLAYERS) throw err(`The game is full (${MAX_PLAYERS} players).`);
+      let n = 1; const names = new Set([...room.players.values()].map(p => p.name.toLowerCase()));
+      while (names.has(`bot ${n}`)) n++;
+      const id = uid();
+      room.players.set(id, { id, name: `Bot ${n}`, score: 0, connected: true, bot: true });
       break;
     }
     case 'kick': {
@@ -272,13 +301,15 @@ function handle(body) {
     case 'leave': {
       if (room.phase !== 'lobby') throw err('You can only leave from the lobby.');
       room.players.delete(pid); room.clients.get(pid)?.end(); room.clients.delete(pid);
-      if (room.players.size === 0) { rooms.delete(room.code); return { ok: true }; }
-      if (isHost) room.hostId = room.players.keys().next().value;
+      const humans = [...room.players.values()].filter(p => !p.bot);
+      if (!humans.length) { rooms.delete(room.code); return { ok: true }; } // only bots left: close the game
+      if (isHost) room.hostId = humans[0].id;
       break;
     }
     case 'start': {
       if (!isHost || room.phase !== 'lobby') throw err('Only the host can start.');
-      if (room.players.size < MIN_PLAYERS) throw err(`You need at least ${MIN_PLAYERS} players.`);
+      const minNeeded = room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS;
+      if (room.players.size < minNeeded) throw err(`You need at least ${minNeeded} players.`);
       const pairsNeeded = Math.floor(room.players.size / 2);
       const avail = WORDS.filter(w => room.settings.categories.includes(w.category)).length;
       if (avail < pairsNeeded) throw err('Turn on more categories: not enough words for every pair.');

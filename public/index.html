@@ -154,6 +154,17 @@
   .tally { font: 700 13px var(--mono); }
   .headline { font: 400 44px var(--display); line-height: 1; text-transform: uppercase; margin: 22px 0 6px; }
   .headline.red { color: var(--red); }
+  /* Debug mode */
+  .debugtag { background: var(--red); color: var(--bg); font: 400 11px var(--display); letter-spacing: 2px; padding: 2px 6px; }
+  .debugbar { margin: 0 -20px; padding: 10px 20px; background: #e2d3b5; border-bottom: 3px solid var(--ink); }
+  .debugbar .lbl { font: 400 12px var(--display); letter-spacing: 3px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .debugbar .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .dchip { position: relative; flex: none; padding: 6px 12px; font: 600 14px var(--body); letter-spacing: 0; text-transform: none; min-height: 40px; border: 2px solid var(--ink); background: var(--bg); }
+  .dchip.on { background: var(--ink); color: var(--bg); }
+  .dchip.out { opacity: .5; text-decoration: line-through; }
+  .dchip .badge { position: absolute; top: -8px; right: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--red); color: var(--bg); font: 700 12px/20px var(--body); text-align: center; padding: 0 5px; }
+  .reveal summary { font: 400 13px var(--display); letter-spacing: 3px; cursor: pointer; }
+  .reveal .row + .row { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -161,10 +172,11 @@
 <div id="toast"></div>
 <script>
 const $app = document.getElementById('app');
-let S = null;            // latest state from server
+let S = null;            // the view being shown (yours, or a bot's in debug mode)
+let RAW = null;          // your own latest state from the server
 let session = load();    // {code, pid, name}
 let es = null;
-const ui = { thread: null, sel: null, lockConfirm: null, homeErr: '' };
+const ui = { thread: null, sel: null, lockConfirm: null, homeErr: '', actAs: null };
 
 function load() { try { return JSON.parse(localStorage.getItem('countersign') || 'null'); } catch (e) { return null; } }
 function save() { try { session ? localStorage.setItem('countersign', JSON.stringify(session)) : localStorage.removeItem('countersign'); } catch (e) {} }
@@ -174,6 +186,7 @@ function toast(msg) { const t = document.getElementById('toast'); t.textContent 
 async function api(type, extra = {}) {
   const body = { type, ...extra };
   if (session) { body.code = body.code || session.code; body.pid = body.pid || session.pid; }
+  if (ui.actAs && ['send', 'answer', 'lock', 'redeal'].includes(type)) body.as = ui.actAs; // debug: acting as a bot
   try {
     const r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
@@ -189,17 +202,24 @@ function connect() {
   es.onmessage = e => {
     const d = JSON.parse(e.data);
     if (d.kicked) { leaveLocal('You were removed from the lobby.'); return; }
-    gotData = true; S = d; render();
+    gotData = true; RAW = d; applyView(); render();
   };
   es.onerror = () => {
     if (es.readyState === EventSource.CLOSED && !gotData) leaveLocal('That game no longer exists.');
   };
 }
-function leaveLocal(msg) { if (es) es.close(); es = null; S = null; const name = session?.name; session = null; save(); ui.homeErr = msg || ''; ui.thread = null; renderHome(name); }
+// In debug mode the host can switch to a bot's point of view.
+function applyView() {
+  const bv = RAW && RAW.debugViews;
+  const inRound = RAW && (RAW.phase === 'round' || RAW.phase === 'roundEnd');
+  if (ui.actAs && !(inRound && bv && bv[ui.actAs])) { ui.actAs = null; ui.thread = null; }
+  S = ui.actAs ? bv[ui.actAs] : RAW;
+}
+function leaveLocal(msg) { if (es) es.close(); es = null; S = null; RAW = null; ui.actAs = null; const name = session?.name; session = null; save(); ui.homeErr = msg || ''; ui.thread = null; renderHome(name); }
 
 const players = () => S.players;
 const nameOf = id => esc(S.players.find(p => p.id === id)?.name || '?');
-const isHost = () => S.hostId === S.me;
+const isHost = () => !!RAW && RAW.hostId === RAW.me;
 
 // ---------- Render ----------
 function render() {
@@ -267,10 +287,11 @@ function renderLobby() {
       ${S.players.map(p => `
         <div class="strip ${p.id === S.hostId ? 'host' : ''}">
           <span class="grow">${esc(p.name)}${p.id === S.me ? ' <span style="font-weight:600;opacity:.7">(you)</span>' : ''}${p.connected ? '' : ' <span style="font-weight:600;opacity:.6">· away</span>'}</span>
-          ${p.id === S.hostId ? '<span class="htag">HOST</span>' : ''}
+          ${p.id === S.hostId ? '<span class="htag">HOST</span>' : ''}${p.bot ? '<span class="tag">BOT</span>' : ''}
           ${host && p.id !== S.me ? `<button class="small danger" style="min-height:32px;padding:2px 8px" data-kick="${p.id}">Remove</button>` : ''}
         </div>`).join('')}
     </div>
+    ${s.debug ? `<div class="card alertred" style="margin-top:12px"><b>DEBUG MODE.</b> ${host ? 'Add bots below and play as them during the round to test the game.' : 'The host is testing the game with bots.'}</div>` : ''}
     <div class="note">${n % 2 === 1 ? 'Odd number of agents: one of you is the Rogue.' : 'Even number of agents: no Rogue this time.'}</div>
 
     <div class="stats">
@@ -298,6 +319,11 @@ function renderLobby() {
       <div class="setting"><span class="grow">Everyone sees who locks onto whom</span>
         <div class="seg"><button data-lockshow="1" class="${s.showLocks ? 'on' : ''}">On</button><button data-lockshow="0" class="${!s.showLocks ? 'on' : ''}">Off</button></div>
       </div>
+      <h2>Testing</h2>
+      <div class="setting"><span class="grow">Debug mode<div class="hint" style="font-weight:400">Add bots and control them yourself. Turning it off removes the bots.</div></span>
+        <div class="seg"><button data-debug="1" class="${s.debug ? 'on' : ''}">On</button><button data-debug="0" class="${!s.debug ? 'on' : ''}">Off</button></div>
+      </div>
+      ${s.debug ? `<button class="dark full" id="addbot" style="margin-top:6px" ${n >= S.maxPlayers ? 'disabled' : ''}>+ Add bot</button>` : ''}
     </div>
     <button class="primary full" style="margin-top:14px;min-height:60px;font-size:24px" id="start" ${n < S.minPlayers ? 'disabled' : ''}>${n < S.minPlayers ? `Need ${S.minPlayers - n} more agent${S.minPlayers - n === 1 ? '' : 's'}` : 'Begin mission'}</button>`
     : `<div class="card"><div class="setting"><span>Points</span><span>+${s.pointsWin} contact · −${s.pointsWrong} wrong · +${s.pointsRogue} Rogue</span></div><div class="setting"><span>Lock-ons visible</span><span>${s.showLocks ? 'On' : 'Off'}</span></div></div>
@@ -310,6 +336,8 @@ function renderLobby() {
   $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => api('kick', { target: b.dataset.kick }));
   $app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => api('settings', { patch: { [b.dataset.step]: s[b.dataset.step] + Number(b.dataset.d) } }));
   $app.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => api('settings', { patch: { modeSelect: b.dataset.ms } }));
+  $app.querySelectorAll('[data-debug]').forEach(b => b.onclick = () => api('settings', { patch: { debug: b.dataset.debug === '1' } }));
+  const ab = document.getElementById('addbot'); if (ab) ab.onclick = () => api('addBot');
   $app.querySelectorAll('[data-lockshow]').forEach(b => b.onclick = () => api('settings', { patch: { showLocks: b.dataset.lockshow === '1' } }));
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     const id = b.dataset.mode;
@@ -342,7 +370,29 @@ function identityCard(g) {
     </div>`;
 }
 
-function topbar(g) { return `<div class="topbar"><span>Round ${S.round} / ${S.settings.rounds}</span><span class="acc">${esc(g.modeName)}</span></div>`; }
+function topbar(g) {
+  return `<div class="topbar"><span>Round ${S.round} / ${S.settings.rounds}</span><span class="acc">${S.settings.debug ? '<span class="debugtag">DEBUG</span> ' : ''}${esc(g.modeName)}</span></div>${debugBar()}`;
+}
+// Debug mode: the host picks whose shoes to stand in. A red badge counts unanswered signals.
+function debugBar() {
+  if (!RAW || !RAW.settings.debug || !isHost() || !RAW.debugViews || !Object.keys(RAW.debugViews).length) return '';
+  const waiting = v => v.game ? v.game.messages.filter(m => m.to === v.me && !m.answer).length : 0;
+  const views = [RAW, ...Object.values(RAW.debugViews)];
+  const chip = v => {
+    const p = RAW.players.find(x => x.id === v.me); const w = waiting(v);
+    const id = v.me === RAW.me ? '' : v.me;
+    return `<button class="dchip ${(ui.actAs || '') === id ? 'on' : ''} ${v.game && v.game.knocked ? 'out' : ''}" data-as="${id}">${v.me === RAW.me ? 'You' : esc(p ? p.name : '?')}${v.game && v.game.isRogue ? ' ★' : ''}${w && S.phase === 'round' ? `<span class="badge">${w}</span>` : ''}</button>`;
+  };
+  return `<div class="debugbar"><div class="lbl"><span>PLAYING AS</span><span>★ = ROGUE</span></div><div class="chips">${views.map(chip).join('')}</div></div>`;
+}
+function bindDebugBar() {
+  $app.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { ui.actAs = b.dataset.as || null; ui.thread = null; ui.sel = null; ui.lockConfirm = null; applyView(); render(); });
+}
+function debugReveal() {
+  if (!RAW || !RAW.debugReveal || !isHost()) return '';
+  const r = RAW.debugReveal;
+  return `<details class="card reveal"><summary>DEBUG · SHOW PAIRS</summary><div style="margin-top:8px">${r.pairs.map(p => `<div class="row"><span class="grow">${nameOf(p.a)} &amp; ${nameOf(p.b)}</span><span class="word" style="font-size:14px">${esc(p.word)}</span></div>`).join('')}${r.rogueId ? `<div class="row"><span class="grow">${nameOf(r.rogueId)}</span><span class="tag red">Rogue</span></div>` : ''}</div></details>`;
+}
 
 function incomingOf(g, id) { return Object.keys(g.locks).filter(k => g.locks[k] === id); }
 function renderRound() {
@@ -378,12 +428,14 @@ function renderRound() {
         </div>`;
       }).join('')}
     </div>
+    ${debugReveal()}
     ${g.feed.length ? `<h2>Field reports</h2><div class="card feed">${g.feed.slice().reverse().map(f => `<div>${esc(f)}</div>`).join('')}</div>` : ''}
     ${isHost() ? `<button class="danger full" style="margin-top:22px" id="endround">End round (no winner)</button>` : ''}
   `;
   $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
   const ul = document.getElementById('unlock'); if (ul) ul.onclick = () => api('lock', { target: null });
+  bindDebugBar();
   const er = document.getElementById('endround'); if (er) er.onclick = () => { if (er.dataset.c) api('endRound'); else { er.dataset.c = 1; er.textContent = 'Tap again to end the round'; } };
 }
 
@@ -426,6 +478,7 @@ function renderThread() {
            <p class="hint">${g.myLock ? `This replaces your lock on ${nameOf(g.myLock)}. ` : ''}You make contact only when you both lock onto each other.</p>`}
     ` : ''}
   `;
+  bindDebugBar();
   document.getElementById('back').onclick = () => { ui.thread = null; render(); };
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: b.dataset.ans }));
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
@@ -462,6 +515,7 @@ function renderRoundEnd() {
     ${scoreboard()}
     ${isHost() ? `<button class="primary full" style="margin-top:18px" id="next">${g.isLastRound ? 'Final scores' : 'Next round'}</button>` : `<p class="center" style="font:400 16px var(--display);letter-spacing:4px;margin-top:22px">WAITING FOR THE HOST…</p>`}
   `;
+  bindDebugBar();
   const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
 }
 

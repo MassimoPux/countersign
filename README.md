@@ -13,6 +13,16 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - Round reveal, scoreboard and final results
 - Spectrum, Frequency and Insignia appear in the lobby as "soon"
 
+## Debug mode (testing with bots)
+
+In the lobby, the host can turn on **Debug mode** under Testing. That lets the host:
+
+- add bots (up to 15 players in total) and start with as few as 2 players
+- switch between "You" and any bot in the "Playing as" bar during a round, and send, answer and lock on as that bot. A red badge shows how many signals each one has waiting, and ★ marks the Rogue.
+- open "Debug · Show pairs" to see every pair's codeword and who the Rogue is
+
+Other players see a DEBUG tag so they know it's a test game. Turning debug mode off removes all the bots.
+
 ## Home-screen app
 
 Add the site to your home screen (Safari: Share → Add to Home Screen; Chrome: menu → Install app or Add to Home screen). It opens full screen with its own icon, like a normal app.
