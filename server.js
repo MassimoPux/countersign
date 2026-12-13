@@ -30,7 +30,8 @@ function parseCsvLine(line) {
 const WORDS = fs.readFileSync(path.join(__dirname, 'words.csv'), 'utf8')
   .trim().split(/\r?\n/).slice(1)
   .map(parseCsvLine)
-  .map(([category, word, hint]) => ({ category, word, hint }))
+  // Hints column: several possible Rogue hints separated by ';'. One is picked at random each round.
+  .map(([category, word, hints]) => ({ category, word, hints: String(hints || '').split(';').map(h => h.trim()).filter(Boolean) }))
   .filter(w => w.word && w.category);
 const CATEGORIES = [...new Set(WORDS.map(w => w.category))];
 
@@ -133,7 +134,8 @@ function startRound(room) {
   for (let i = 0; i < ids.length; i += 2) {
     const w = pool[(i / 2) % pool.length];
     const a = ids[i], b = ids[i + 1];
-    partner[a] = b; partner[b] = a; word[a] = w; word[b] = w;
+    const dealt = { ...w, hint: pick(w.hints.length ? w.hints : ['?']) }; // this round's hint for the Rogue
+    partner[a] = b; partner[b] = a; word[a] = dealt; word[b] = dealt;
     pairs.push({ a, b, word: w.word, category: w.category });
   }
   room.rs = {

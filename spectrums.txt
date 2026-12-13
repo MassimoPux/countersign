@@ -16,3 +16,27 @@ Scary | Gentle
 Fancy | Scruffy
 Natural | Mechanical
 Happy | Sad
+Calm | Chaotic
+Serious | Silly
+Relaxing | Stressful
+Busy | Lonely
+Lucky | Unlucky
+Clean | Dirty
+Fragile | Tough
+Stiff | Bendy
+Tall | Flat
+Fragrant | Smelly
+Colourful | Plain
+Indoors | Outdoors
+Day | Night
+High up | Down low
+Nearby | Far away
+Cheap | Expensive
+Common | Rare
+Everyday | Special occasion
+Famous | Unknown
+Wild | Tame
+Brave | Timid
+Hero | Villain
+Childish | Grown-up
+Work | Play
