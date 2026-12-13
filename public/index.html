@@ -165,6 +165,19 @@
   .light::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 30px; background: var(--bg); border: 3px solid var(--ink); }
   .light::-moz-range-thumb { width: 14px; height: 26px; background: var(--bg); border: 3px solid var(--ink); border-radius: 0; }
   .bub.ins { min-width: 0; }
+  /* "Someone locked onto you" banner */
+  .lockban { position: fixed; left: 0; right: 0; top: 0; z-index: 8; background: var(--red); color: var(--bg); padding: calc(16px + env(safe-area-inset-top)) 20px 16px; border-bottom: 6px solid var(--ink); box-shadow: 0 10px 0 rgba(20, 18, 16, .18); }
+  .lockban .in { max-width: 480px; margin: 0 auto; position: relative; }
+  .lockban .k { font: 600 11px var(--body); letter-spacing: 3px; }
+  .lockban .big { font: 400 40px/1 var(--display); text-transform: uppercase; margin: 6px 0 4px; letter-spacing: 1px; overflow-wrap: anywhere; }
+  .lockban p { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .lockban .acts { display: flex; gap: 8px; }
+  .lockban .acts button { flex: 1; border-color: var(--bg); color: var(--bg); }
+  .lockban .acts button.solid { background: var(--ink); border-color: var(--ink); }
+  .lockban .x { position: absolute; right: -6px; top: -6px; border: 0; color: var(--bg); font-size: 26px; padding: 4px 10px; min-height: 0; }
+  .lockban.drop { animation: drop .45s cubic-bezier(.2, 1.4, .5, 1) both; }
+  @keyframes drop { from { transform: translateY(-110%); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lockban.drop { animation: none; } }
   /* Contact replay */
   .replay { border: 3px solid var(--ink); padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
   .bub { max-width: 78%; padding: 8px 12px; border: 2px solid var(--ink); background: var(--bg); }
@@ -302,7 +315,7 @@ function render() {
   if (S && S.phase !== 'roundEnd') clearTimeout(replayTimer);
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
-  if (S.phase === 'round') return ui.thread ? renderThread() : renderRound();
+  if (S.phase === 'round') { ui.thread ? renderThread() : renderRound(); return lockBanner(); }
   if (S.phase === 'roundEnd') { ui.thread = null; return renderRoundEnd(); }
   if (S.phase === 'gameEnd') return renderGameEnd();
 }
@@ -627,6 +640,40 @@ function bindColourPicker() {
   light.oninput = () => { ui.hsl.l = Number(light.value); paintColourPicker(); };
   light.onpointerdown = () => { ui.dragging = true; };
   light.onpointerup = light.onchange = () => { ui.dragging = false; if (ui.pendingRender) { ui.pendingRender = false; render(); } };
+}
+
+// ---------- "Someone locked onto you" banner ----------
+// Drops down from the top the moment a new agent locks onto you (when lock-ons are visible).
+function lockBanner() {
+  const g = S.game; if (!g) return;
+  const key = `${S.code}:${S.round}:${S.me}`;
+  const now = g.knocked ? [] : Object.keys(g.locks).filter(k => g.locks[k] === S.me);
+  ui.lockSeen = ui.lockSeen || {};
+  const before = ui.lockSeen[key] || [];
+  const fresh = now.filter(k => !before.includes(k));
+  ui.lockSeen[key] = now;
+  if (fresh.length) {
+    ui.lockBan = { key, from: fresh[fresh.length - 1], animate: true, confirm: false };
+    if (navigator.vibrate) try { navigator.vibrate([120, 60, 120]); } catch (e) {}
+  }
+  const b = ui.lockBan;
+  if (!b || b.key !== key || !now.includes(b.from)) { ui.lockBan = null; return; } // they cancelled, or the round moved on
+  const name = nameOf(b.from); const mine = g.myLock === b.from;
+  $app.insertAdjacentHTML('beforeend', `
+    <div class="lockban ${b.animate ? 'drop' : ''}" role="alert"><div class="in">
+      <button class="x" id="lbx" aria-label="Dismiss">×</button>
+      <div class="k">INCOMING CONTACT</div>
+      <div class="big">${name} has locked onto you</div>
+      <p>${mine ? "You're locked onto them too…" : 'Lock onto them too to make contact. Right partner wins the round; wrong partner burns you both.'}</p>
+      ${mine ? '' : `<div class="acts"><button class="solid" id="lbl">${b.confirm ? 'Tap again to confirm' : 'Lock on back'}</button><button id="lbo">Open channel</button></div>`}
+    </div></div>`);
+  b.animate = false;
+  document.getElementById('lbx').onclick = () => { ui.lockBan = null; render(); };
+  const lo = document.getElementById('lbo'); if (lo) lo.onclick = () => { ui.lockBan = null; ui.thread = b.from; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); };
+  const ll = document.getElementById('lbl'); if (ll) ll.onclick = () => {
+    if (!b.confirm) { b.confirm = true; return render(); }
+    ui.lockBan = null; api('lock', { target: b.from });
+  };
 }
 
 function scoreboard() {
