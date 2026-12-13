@@ -1,0 +1,18 @@
+# Spectrum mode: one pair of opposites per line, written as  Left | Right
+# Lines starting with # are ignored. Add as many as you like.
+Big | Small
+Cute | Ugly
+Sharp | Round
+Soft | Rough
+Hot | Cold
+Wet | Dry
+Bright | Dark
+Loud | Quiet
+Fast | Slow
+Heavy | Light
+Old | New
+Sweet | Sour
+Scary | Gentle
+Fancy | Scruffy
+Natural | Mechanical
+Happy | Sad

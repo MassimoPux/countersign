@@ -135,6 +135,21 @@
   .bars5 { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
   .bars5 i { width: 5px; display: block; background: var(--ink); }
   .bars5 i.lo { background: var(--red); } .bars5 i.mid { background: var(--muted); }
+  /* Spectrum bar */
+  .spec { width: 100%; min-width: 0; }
+  .spec .ends { display: flex; justify-content: space-between; gap: 8px; font: 400 15px var(--display); letter-spacing: 2px; text-transform: uppercase; }
+  .spec .track { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; height: 30px; margin-top: 4px; }
+  .spec .track::before { content: ""; position: absolute; left: 7%; right: 7%; top: 50%; height: 4px; margin-top: -2px; background: currentColor; }
+  .spec .n { position: relative; justify-self: center; width: 10px; height: 10px; background: currentColor; border-radius: 50%; }
+  .spec .n.on { width: 22px; height: 22px; background: var(--red); border: 3px solid currentColor; border-radius: 0; transform: rotate(45deg); }
+  .spec.big .ends { font-size: 20px; }
+  .spec.big .track { height: 52px; }
+  .spec.big button.n { width: 100%; height: 52px; border: 0; padding: 0; min-height: 0; background: transparent; border-radius: 0; transform: none; }
+  .spec.big button.n::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); }
+  .spec.big button.n.on::after { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 0; background: var(--red); border: 3px solid var(--ink); transform: rotate(45deg); }
+  .spec .legend { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: 1px; opacity: .7; margin-top: 2px; }
+  .bub.sig .spec .n.on { border-color: var(--bg); }
+  .bub.spc { min-width: 230px; }
   /* Contact replay */
   .replay { border: 3px solid var(--ink); padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
   .bub { max-width: 78%; padding: 8px 12px; border: 2px solid var(--ink); background: var(--bg); }
@@ -246,6 +261,10 @@ const players = () => S.players;
 const nameOf = id => esc(S.players.find(p => p.id === id)?.name || '?');
 const isHost = () => !!RAW && RAW.hostId === RAW.me;
 const ANSWERS = { 1: 'Absurd!', 2: 'Doubtful.', 3: 'Hmph.', 4: 'True.', 5: 'Indubitably!' };
+// A spectrum signal: two opposites with the sender's marker (1 = fully left, 7 = fully right)
+const specBar = (sp, extra = '') => `<div class="spec ${extra}" role="img" aria-label="${esc(sp.left)} to ${esc(sp.right)}, position ${sp.value} of 7"><div class="ends"><span>${esc(sp.left)}</span><span>${esc(sp.right)}</span></div><div class="track">${[1, 2, 3, 4, 5, 6, 7].map(n => `<span class="n ${n === sp.value ? 'on' : ''}"></span>`).join('')}</div></div>`;
+// Shows any signal, whichever mode it came from
+const sigHTML = (m, big) => m.spectrum ? specBar(m.spectrum) : `<div class="word"${big ? ' style="font-size:24px"' : ''}>${esc(m.text)}</div>`;
 const ansLabel = a => `<span class="ans a${a}">${ANSWERS[a] || ''}</span>`;
 // Five answer buttons, worst to best: three on the first row, two on the second
 const ansButtons = id => `<div class="ansgrid">${[1, 2, 3, 4, 5].map(a => `<button class="small a${a}" data-ans="${a}" data-id="${id}">${ANSWERS[a]}</button>`).join('')}</div>`;
@@ -399,7 +418,7 @@ function identityCard(g) {
     <div class="dossier">
       <div class="label">Your codeword · ${esc(g.category)}</div>
       <div class="big">${esc(g.word)}</div>
-      <div class="desc">One other agent holds this word. Judge every signal by its sound.</div>
+      <div class="desc">One other agent holds this word. ${g.mode === 'spectrum' ? 'Judge every marker by how well it fits.' : 'Judge every signal by its sound.'}</div>
     </div>`;
 }
 
@@ -441,7 +460,7 @@ function renderRound() {
     ${g.incomingLocks.length && !g.knocked ? `<div class="card alert"><b>${g.incomingLocks.map(nameOf).join(', ')}</b> ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock on back to make contact.</div>` : ''}
     ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock on back.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
     ${incoming.length && !g.knocked ? `<h2>Incoming signal${incoming.length > 1 ? 's' : ''}</h2>${incoming.map(m => `
-      <div class="card" style="margin:8px 0"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div><div class="word" style="font-size:24px">${esc(m.text)}</div>
+      <div class="card" style="margin:8px 0"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div>${sigHTML(m, true)}
       ${ansButtons(m.id)}</div>`).join('')}` : ''}
     ${otherLocks.length ? `<h2>Lock-ons</h2>${otherLocks.map(([f, t]) => `<div class="lockon"><span>${nameOf(f)}</span>${ARROW}<span class="grow">${nameOf(t)}</span><span style="font:600 11px var(--body);letter-spacing:2px;color:var(--redsoft)">LOCKED ON</span></div>`).join('')}` : ''}
     <h2>Agents</h2>
@@ -479,7 +498,8 @@ function renderThread() {
   if (!p) { ui.thread = null; return render(); }
   const msgs = g.messages.filter(m => (m.from === me && m.to === id) || (m.from === id && m.to === me)).sort((a, b) => a.t - b.t);
   const pendingOut = msgs.some(m => m.from === me && !m.answer);
-  const hand = g.hands[id] || [];
+  const spectrum = g.mode === 'spectrum';
+  const hand = g.hands[id] || (spectrum ? null : []);
   const canAct = !g.knocked && !p.knocked;
   const locked = g.myLock === id;
   const theyLocked = g.incomingLocks.includes(id);
@@ -493,17 +513,23 @@ function renderThread() {
     <h2>Channel</h2>
     <div class="card">
       ${msgs.length ? msgs.map(m => m.from === me
-        ? `<div class="msg"><div><div class="from">You sent</div><div class="word">${esc(m.text)}</div></div><div>${m.answer ? ansLabel(m.answer) : '<span class="muted">waiting…</span>'}</div></div>`
+        ? `<div class="msg"><div class="grow"><div class="from">You sent</div>${sigHTML(m)}</div><div style="flex:none">${m.answer ? ansLabel(m.answer) : '<span class="muted">waiting…</span>'}</div></div>`
         : (m.answer
-            ? `<div class="msg"><div><div class="from">They sent</div><div class="word">${esc(m.text)}</div></div><div style="text-align:right"><div class="from" style="opacity:.7">You said</div>${ansLabel(m.answer)}</div></div>`
-            : `<div class="msg" style="display:block"><div class="from">They sent</div><div class="word">${esc(m.text)}</div>${ansButtons(m.id)}</div>`)).join('')
+            ? `<div class="msg"><div class="grow"><div class="from">They sent</div>${sigHTML(m)}</div><div style="text-align:right;flex:none"><div class="from" style="opacity:.7">You said</div>${ansLabel(m.answer)}</div></div>`
+            : `<div class="msg" style="display:block"><div class="from">They sent</div>${sigHTML(m)}${ansButtons(m.id)}</div>`)).join('')
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
-      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" aria-label="New words" style="margin-top:12px">↻ New words</button>`}</div>
+      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" style="margin-top:12px">↻ New ${spectrum ? 'spectrum' : 'words'}</button>`}</div>
       ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
-        <div class="chips">${hand.map(w => `<button class="chip handchip ${ui.sel === w ? 'sel' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-        <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}
+        ${spectrum && hand ? `
+        <div class="card"><div class="spec big"><div class="ends"><span>${esc(hand.left)}</span><span>${esc(hand.right)}</span></div>
+          <div class="track">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="n ${ui.sel === n ? 'on' : ''}" data-notch="${n}" aria-label="Position ${n} of 7"></button>`).join('')}</div>
+          <div class="legend"><span>‹ very</span><span>neither</span><span>very ›</span></div></div></div>
+        <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? 'Send this signal' : 'Place your marker'}</button>`
+        : `
+        <div class="chips">${(hand || []).map(w => `<button class="chip handchip ${ui.sel === w ? 'sel' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+        <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? `Send “${esc(ui.sel)}”` : 'Pick a word to send'}</button>`}`}
       <h2>Make contact</h2>
       ${locked
         ? `<button class="full" id="lock">Cancel lock-on</button><p class="hint">If ${esc(p.name)} locks onto you too, you make contact. Right partner: you win the round. Wrong: you're both burned.</p>`
@@ -516,7 +542,11 @@ function renderThread() {
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
   const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; api('redeal', { to: id }); };
-  const sb = document.getElementById('send'); if (sb) sb.onclick = async () => { if (!ui.sel) return; const w = ui.sel; ui.sel = null; await api('send', { to: id, word: w }); };
+  $app.querySelectorAll('[data-notch]').forEach(b => b.onclick = () => { ui.sel = Number(b.dataset.notch); render(); });
+  const sb = document.getElementById('send'); if (sb) sb.onclick = async () => {
+    if (!ui.sel) return; const v = ui.sel; ui.sel = null;
+    await api('send', spectrum ? { to: id, value: v } : { to: id, word: v });
+  };
   const lb = document.getElementById('lock'); if (lb) lb.onclick = () => {
     if (locked) return api('lock', { target: null });
     if (ui.lockConfirm !== id) { ui.lockConfirm = id; return render(); }
@@ -536,7 +566,7 @@ function replayItems(r) {
   const left = r.type === 'pair' ? r.a : r.victim;
   const items = (r.transcript || []).map(e => {
     const side = e.from === left ? 'l' : 'r';
-    if (e.kind === 'signal') return `<div class="bub sig ${side}"><div class="who">${nameOf(e.from)}</div><div class="word">${esc(e.text)}</div></div>`;
+    if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
     if (e.kind === 'answer') return `<div class="bub ${side}"><div class="who">${nameOf(e.from)}</div>${ansLabel(e.answer)}</div>`;
     return `<div class="stamp">${nameOf(e.from)} locks on</div>`;
   });

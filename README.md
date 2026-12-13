@@ -12,7 +12,8 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - Lock-ins: both agents must lock onto each other. Right partner wins the round, Rogue wins if someone makes contact with them, wrong partners are both burned.
 - When agents make contact, everyone watches their conversation replay message by message
 - Round reveal, scoreboard and final results
-- Spectrum, Frequency and Insignia appear in the lobby as "soon"
+- **Spectrum** mode: you're dealt a random pair of opposites (like Hot ⟷ Cold) and place a marker on a 7-notch scale; the other agent rates how well it fits their codeword. "New spectrum" deals another pair.
+- Frequency and Insignia appear in the lobby as "soon"
 
 ## Debug mode (testing with bots)
 
@@ -57,4 +58,5 @@ Games live in the server's memory, so a restart or redeploy ends any games in pr
 - `public/index.html`: the phone screens
 - `public/sw.js`: saves the app on the phone and handles the wake-up screen
 - `public/manifest.webmanifest`: app name, colours and icons for the home screen
+- `spectrums.txt`: Spectrum mode's pairs of opposites, one per line as `Left | Right`. Edit this to add more.
 - `words.csv`: codewords with their categories and Rogue hints. Edit this to change the word list.

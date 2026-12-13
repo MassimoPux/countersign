@@ -37,7 +37,7 @@ const CATEGORIES = [...new Set(WORDS.map(w => w.category))];
 // ---------- Game modes ----------
 const MODES = [
   { id: 'codespeak', name: 'Codespeak', ready: true, blurb: 'Send nonsense words. Answer yes if the sound fits your codeword.' },
-  { id: 'spectrum', name: 'Spectrum', ready: false, blurb: 'Coming soon' },
+  { id: 'spectrum', name: 'Spectrum', ready: true, blurb: 'Place a marker between two opposites. Answer by how well it fits your codeword.' },
   { id: 'frequency', name: 'Frequency', ready: false, blurb: 'Coming soon' },
   { id: 'insignia', name: 'Insignia', ready: false, blurb: 'Coming soon' },
 ];
@@ -45,6 +45,20 @@ const READY_MODES = MODES.filter(m => m.ready).map(m => m.id);
 
 // ---------- Codespeak: nonsense words ----------
 // Words come from gibberish.txt (one per line). Edit that file to change them.
+// ---------- Spectrum: pairs of opposites ----------
+// From spectrums.txt, one per line as "Left | Right". Edit that file to change them.
+const SPECTRUMS = fs.readFileSync(path.join(__dirname, 'spectrums.txt'), 'utf8')
+  .split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#') && l.includes('|'))
+  .map(l => { const [left, right] = l.split('|').map(x => x.trim()); return { left, right }; })
+  .filter(x => x.left && x.right);
+const SPECTRUM_STEPS = 7; // notches on the slider: 1 = fully left, 7 = fully right
+// Random spectrum, avoiding the one just shown; randomly flipped so "Hot" isn't always on the left.
+function dealSpectrum(not) {
+  const pool = SPECTRUMS.filter(x => !not || !((x.left === not.left && x.right === not.right) || (x.left === not.right && x.right === not.left)));
+  const sp = pick(pool.length ? pool : SPECTRUMS);
+  return Math.random() < 0.5 ? { left: sp.left, right: sp.right } : { left: sp.right, right: sp.left };
+}
+
 const GIBBERISH = [...new Set(fs.readFileSync(path.join(__dirname, 'gibberish.txt'), 'utf8')
   .split(/\r?\n/).map(w => w.trim()).filter(w => w && !w.startsWith('#')))];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -148,7 +162,7 @@ function transcript(room, a, b) {
   const rs = room.rs; const ev = [];
   for (const m of rs.messages) {
     if (!((m.from === a && m.to === b) || (m.from === b && m.to === a))) continue;
-    ev.push({ kind: 'signal', from: m.from, text: m.text, t: m.t });
+    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, t: m.t });
     if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
   }
   ev.push({ kind: 'lock', from: a, t: rs.lockAt[a] || Date.now() });
@@ -178,16 +192,26 @@ function resolveContact(room, a, b) {
 }
 
 // ---------- Personal view sent to each player ----------
+// What an agent can send to another agent right now:
+// Codespeak: a hand of nonsense words. Spectrum: one pair of opposites.
+function freshHand(room, previous) {
+  const rs = room.rs;
+  if (rs.mode === 'spectrum') return dealSpectrum(previous);
+  if (!previous) return dealHand(rs.roundWords);
+  let hand = dealHand(rs.roundWords.concat(previous)); // avoid the words just shown where the list is big enough
+  if (hand.length < HAND_SIZE) hand = dealHand(rs.roundWords);
+  return hand;
+}
 function handFor(room, from, to) {
   const rs = room.rs; const k = from + '>' + to;
-  if (!rs.hands[k]) rs.hands[k] = dealHand(rs.roundWords);
+  if (!rs.hands[k]) rs.hands[k] = freshHand(room);
   return rs.hands[k];
 }
 function view(room, pid, inner) {
   const v = {
     code: room.code, me: pid, hostId: room.hostId, phase: room.phase,
     settings: room.settings, categories: CATEGORIES, modes: MODES,
-    minPlayers: room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
+    minPlayers: room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS, maxPlayers: MAX_PLAYERS, spectrumSteps: SPECTRUM_STEPS,
     round: room.round,
     players: [...room.players.values()].map(p => ({
       id: p.id, name: p.name, score: p.score, connected: p.bot ? true : p.connected, bot: !!p.bot,
@@ -338,9 +362,15 @@ function handle(body) {
       if (!room.players.has(to) || to === pid || rs.knocked.has(to)) throw err('You cannot message that agent.');
       if (rs.messages.some(m => m.from === pid && m.to === to && !m.answer)) throw err('Wait for them to answer your last signal.');
       const hand = handFor(room, pid, to);
-      if (!hand.includes(body.word)) throw err('Pick a word from your hand.');
-      rs.messages.push({ id: uid(), from: pid, to, text: body.word, answer: null, t: Date.now() });
-      rs.hands[pid + '>' + to] = dealHand(rs.roundWords);
+      if (rs.mode === 'spectrum') {
+        const v = Number(body.value);
+        if (!Number.isInteger(v) || v < 1 || v > SPECTRUM_STEPS) throw err('Place the marker on the spectrum.');
+        rs.messages.push({ id: uid(), from: pid, to, text: null, spectrum: { left: hand.left, right: hand.right, value: v }, answer: null, t: Date.now() });
+      } else {
+        if (!hand.includes(body.word)) throw err('Pick a word from your hand.');
+        rs.messages.push({ id: uid(), from: pid, to, text: body.word, answer: null, t: Date.now() });
+      }
+      rs.hands[pid + '>' + to] = freshHand(room, hand);
       break;
     }
     case 'redeal': {
@@ -348,11 +378,7 @@ function handle(body) {
       if (rs.knocked.has(pid)) throw err('You have been burned this round.');
       const to = body.to;
       if (!room.players.has(to) || to === pid || rs.knocked.has(to)) throw err('You cannot message that agent.');
-      // A fresh hand, avoiding the words just shown where the list is big enough
-      const old = new Set(handFor(room, pid, to));
-      let hand = dealHand(rs.roundWords.concat([...old]));
-      if (hand.length < HAND_SIZE) hand = dealHand(rs.roundWords);
-      rs.hands[pid + '>' + to] = hand;
+      rs.hands[pid + '>' + to] = freshHand(room, handFor(room, pid, to));
       break;
     }
     case 'answer': {
