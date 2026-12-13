@@ -80,5 +80,19 @@
 {"id": "dice", "label": "Dice roll", "group": "world", "dur": 0.63, "author": "Kenney", "link": "https://kenney.nl/assets/casino-audio"},
 {"id": "laser", "label": "Laser", "group": "world", "dur": 1.02, "author": "Kenney", "link": "https://kenney.nl/assets/digital-audio"},
 {"id": "power-up", "label": "Power up", "group": "world", "dur": 0.47, "author": "Kenney", "link": "https://kenney.nl/assets/digital-audio"},
-{"id": "robot", "label": "Robot", "group": "world", "dur": 1.07, "author": "Sonic Pi samples (Freesound)", "link": "https://github.com/adafruit/Adafruit-Sound-Samples"}
+{"id": "robot", "label": "Robot", "group": "world", "dur": 1.07, "author": "Sonic Pi samples (Freesound)", "link": "https://github.com/adafruit/Adafruit-Sound-Samples"},
+{"id": "own-moan", "label": "Moan", "group": "voice", "dur": 1.72, "author": "Own recording", "link": ""},
+{"id": "own-yelp", "label": "Yelp", "group": "voice", "dur": 1.02, "author": "Own recording", "link": ""},
+{"id": "own-quick-grunts", "label": "Quick grunts", "group": "voice", "dur": 1.52, "author": "Own recording", "link": ""},
+{"id": "own-mouth-fart", "label": "Mouth fart", "group": "voice", "dur": 1.52, "author": "Own recording", "link": ""},
+{"id": "own-bad-word", "label": "Bad word", "group": "voice", "dur": 0.89, "author": "Own recording", "link": ""},
+{"id": "own-in-a-hurry", "label": "In a hurry", "group": "voice", "dur": 0.76, "author": "Own recording", "link": ""},
+{"id": "own-cry", "label": "Cry", "group": "voice", "dur": 2.27, "author": "Own recording", "link": ""},
+{"id": "own-blueberry", "label": "Blueberry", "group": "voice", "dur": 1.62, "author": "Own recording", "link": ""},
+{"id": "own-scat", "label": "Scat", "group": "voice", "dur": 2.9, "author": "Own recording", "link": ""},
+{"id": "own-pant-and-scream", "label": "Pant and scream", "group": "voice", "dur": 2.14, "author": "Own recording", "link": ""},
+{"id": "own-oh-yeah", "label": "Oh yeah", "group": "voice", "dur": 0.81, "author": "Own recording", "link": ""},
+{"id": "screen-explosion", "label": "Explosion", "group": "boom", "dur": 2.32, "author": "YouTube clip", "link": "", "tag": "Screen recording"},
+{"id": "screen-grunt", "label": "Grunt", "group": "voice", "dur": 2.19, "author": "YouTube clip", "link": "", "tag": "Screen recording"},
+{"id": "screen-yummers", "label": "Yummers", "group": "voice", "dur": 1.04, "author": "YouTube clip", "link": "", "tag": "Screen recording"}
 ]

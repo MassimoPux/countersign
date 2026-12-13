@@ -90,3 +90,24 @@ Freesound links point at the original upload. Sound Monster, Sonic Pi/Adafruit, 
 | `laser.mp3` | Laser | Everyday | 1.0 s | [laser4.ogg](https://kenney.nl/assets/digital-audio) | Kenney | CC0 1.0 |
 | `power-up.mp3` | Power up | Everyday | 0.5 s | [powerUp7.ogg](https://kenney.nl/assets/digital-audio) | Kenney | CC0 1.0 |
 | `robot.mp3` | Robot | Everyday | 1.1 s | [glitch_robot1.wav](https://github.com/adafruit/Adafruit-Sound-Samples) | Sonic Pi samples (Freesound) | CC0 1.0 |
+
+## Added from your own videos
+
+Clips tagged **Screen recording** come from YouTube with no stated licence: fine for playing with friends, but take them out (search `"tag"` in `public/sounds.json`) before selling the game.
+
+| File | Label | Source | Notes |
+|---|---|---|---|
+| `own-moan.mp3` | Moan | IMG_5121.mov | Recorded for the game. |
+| `own-yelp.mp3` | Yelp | IMG_5122.mov | Recorded for the game. |
+| `own-quick-grunts.mp3` | Quick grunts | IMG_5123.mov | Recorded for the game. |
+| `own-mouth-fart.mp3` | Mouth fart | IMG_5125.mov | Recorded for the game. |
+| `own-bad-word.mp3` | Bad word | IMG_5127.mov | Recorded for the game. |
+| `own-in-a-hurry.mp3` | In a hurry | IMG_5128.mov | Recorded for the game. |
+| `own-cry.mp3` | Cry | IMG_5130.mov | Recorded for the game. |
+| `own-blueberry.mp3` | Blueberry | IMG_5131.mov | Recorded for the game. |
+| `own-scat.mp3` | Scat | IMG_5132.mov | Recorded for the game. |
+| `own-pant-and-scream.mp3` | Pant and scream | IMG_5133.mov | Recorded for the game. |
+| `own-oh-yeah.mp3` | Oh yeah | IMG_5134.mov | Recorded for the game. |
+| `screen-explosion.mp3` | Explosion | YouTube Shorts: "Explosion Sound Effect" | Screen recording: unknown licence. Remove before selling the game. |
+| `screen-grunt.mp3` | Grunt | YouTube: "Grunt Strain Male, Female" (@sounddunya) | Screen recording: unknown licence. Remove before selling the game. |
+| `screen-yummers.mp3` | Yummers | YouTube: "Homelander says Yummers" (The Boys) | Screen recording: unknown licence. Remove before selling the game. |
