@@ -312,7 +312,7 @@ const miniBars = list => `<span class="bars5" aria-label="Answers">${list.slice(
 // ---------- Render ----------
 function render() {
   if (ui.dragging) { ui.pendingRender = true; return; } // don't redraw under a finger on the colour wheel
-  if (S && S.phase !== 'roundEnd') clearTimeout(replayTimer);
+  if (S && S.phase !== 'roundEnd') { clearTimeout(replayTimer); clearTimeout(peekTimer); }
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
   if (S.phase === 'round') { ui.thread ? renderThread() : renderRound(); return lockBanner(); }
@@ -684,16 +684,68 @@ function scoreboard() {
 // ---------- Contact replay ----------
 // When agents make contact, everyone watches their conversation play back, one message at a time.
 let replayTimer = null;
-function replayItems(r) {
-  const left = r.type === 'pair' ? r.a : r.victim;
-  const items = (r.transcript || []).map(e => {
+function eventItems(events, left) {
+  return events.map(e => {
     const side = e.from === left ? 'l' : 'r';
     if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : e.insignia ? 'ins' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
     if (e.kind === 'answer') return `<div class="bub ${side}"><div class="who">${nameOf(e.from)}</div>${ansLabel(e.answer)}</div>`;
     return `<div class="stamp">${nameOf(e.from)} locks on</div>`;
   });
+}
+function replayItems(r) {
+  const items = eventItems(r.transcript || [], r.type === 'pair' ? r.a : r.victim);
   items.push(`<div class="stamp final">${r.type === 'rogue' ? 'Deceived' : 'Contact'}</div>`);
   return items;
+}
+// Any two agents' conversation, rebuilt from the round's messages (shown privately after the round)
+function convoItems(x, y) {
+  const g = S.game; const r = g.result || {};
+  const won = (r.type === 'pair' && [r.a, r.b].includes(x) && [r.a, r.b].includes(y)) || (r.type === 'rogue' && [r.rogue, r.victim].includes(x) && [r.rogue, r.victim].includes(y));
+  if (won) return eventItems(r.transcript || [], x).concat(`<div class="stamp final">${r.type === 'rogue' ? 'Deceived' : 'Contact'}</div>`);
+  const ev = [];
+  for (const m of g.allMessages || []) {
+    if (!((m.from === x && m.to === y) || (m.from === y && m.to === x))) continue;
+    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, t: m.t });
+    if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
+  }
+  const burned = (g.contacts || []).find(c => [c.a, c.b].includes(x) && [c.a, c.b].includes(y));
+  if (burned) { ev.push({ kind: 'lock', from: burned.a, t: burned.aAt }); ev.push({ kind: 'lock', from: burned.b, t: burned.bAt }); }
+  ev.sort((p, q) => p.t - q.t);
+  const items = eventItems(ev, x);
+  if (burned) items.push('<div class="stamp final">Burned</div>');
+  return items;
+}
+let peekTimer = null;
+function runPeek(items) {
+  clearTimeout(peekTimer);
+  if (!ui.peek || ui.peek.shown >= items.length) return;
+  peekTimer = setTimeout(() => {
+    const box = document.getElementById('peek'); if (!box) return;
+    box.insertAdjacentHTML('beforeend', items[ui.peek.shown].replace('class="', 'class="pop '));
+    const el = box.lastElementChild; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    ui.peek.shown++;
+    runPeek(items);
+  }, ui.peek.shown === 0 ? 300 : 700);
+}
+// "Other conversations": pick an agent, then one of their conversations, and watch it privately.
+function peekSection() {
+  const g = S.game; const p = ui.peek;
+  const talked = (x, y) => (g.allMessages || []).filter(m => (m.from === x && m.to === y) || (m.from === y && m.to === x)).length;
+  const burnedWith = (x, y) => (g.contacts || []).some(c => [c.a, c.b].includes(x) && [c.a, c.b].includes(y));
+  const partners = p.agent ? S.players.filter(o => o.id !== p.agent && (talked(p.agent, o.id) || burnedWith(p.agent, o.id))) : [];
+  return `
+    <h2>Other conversations</h2>
+    <p class="hint" style="margin:-4px 0 10px">Pick an agent to look through their conversations. Only you can see what you open.</p>
+    <div class="chips">${S.players.map(o => `<button class="chip ${p.agent === o.id ? 'on' : ''}" data-peek-agent="${o.id}">${esc(o.name)}</button>`).join('')}</div>
+    ${p.agent ? (partners.length ? `
+      <div style="margin-top:10px">${partners.map(o => {
+        const n = (g.allMessages || []).filter(m => (m.from === p.agent && m.to === o.id) || (m.from === o.id && m.to === p.agent)).length;
+        return `<div class="player" data-peek-other="${o.id}" role="button" tabindex="0" style="cursor:pointer">
+          <span class="grow">${nameOf(p.agent)} &amp; ${esc(o.name)}</span>
+          ${burnedWith(p.agent, o.id) ? '<span class="tag red">Burned</span>' : ''}
+          <span class="tally">${n} signal${n === 1 ? '' : 's'}</span><span style="font-family:var(--display)">${p.other === o.id ? '▾' : '›'}</span></div>`;
+      }).join('')}</div>` : `<p class="hint" style="margin-top:10px">${nameOf(p.agent)} didn't talk to anyone this round.</p>`) : ''}
+    ${p.agent && p.other ? `<div class="replay" id="peek" aria-live="polite">${convoItems(p.agent, p.other).slice(0, p.shown).join('')}</div>` : ''}`;
 }
 function runReplay(items) {
   clearTimeout(replayTimer);
@@ -704,14 +756,16 @@ function runReplay(items) {
     box2.insertAdjacentHTML('beforeend', items[ui.replay.shown].replace('class="', 'class="pop '));
     const el = box2.lastElementChild; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     ui.replay.shown++;
+    if (ui.replay.shown >= items.length) return render(); // finished: reveal "Other conversations"
     runReplay(items);
   }, ui.replay.shown === 0 ? 500 : 900);
 }
 function renderRoundEnd() {
   const g = S.game; const r = g.result || { type: 'none' };
-  clearTimeout(replayTimer);
+  clearTimeout(replayTimer); clearTimeout(peekTimer);
   const key = `${S.code}:${S.round}`;
   if (!ui.replay || ui.replay.key !== key) ui.replay = { key, shown: 0 };
+  if (!ui.peek || ui.peek.key !== key) ui.peek = { key, agent: null, other: null, shown: 0 };
   const items = (r.type === 'pair' || r.type === 'rogue') ? replayItems(r) : [];
   let headline, sub = '', red = false;
   if (r.type === 'pair') { headline = 'Contact made'; sub = `${nameOf(r.a)} and ${nameOf(r.b)} found each other. +${S.settings.pointsWin} each.`; }
@@ -723,6 +777,7 @@ function renderRoundEnd() {
     <p class="sub" style="font-weight:600">${sub}</p>
     ${items.length ? `<div class="row" style="justify-content:space-between"><h2>${r.type === 'rogue' ? 'How it happened' : 'The winning conversation'}</h2>${ui.replay.shown < items.length ? '<button class="small ghost" id="skip" style="margin-top:12px">Skip ›</button>' : ''}</div>
     <div class="replay" id="replay" aria-live="polite">${items.slice(0, ui.replay.shown).join('')}</div>` : ''}
+    ${!items.length || ui.replay.shown >= items.length ? peekSection() : ''}
     <h2>Declassified</h2>
     <div class="card">
       ${g.reveal.pairs.map(p => `<div class="player"><span class="grow">${nameOf(p.a)} &amp; ${nameOf(p.b)}</span><span class="word" style="font-size:15px">${esc(p.word)}</span></div>`).join('')}
@@ -738,6 +793,9 @@ function renderRoundEnd() {
     if (sk) sk.onclick = () => { ui.replay.shown = items.length; render(); };
     runReplay(items);
   }
+  $app.querySelectorAll('[data-peek-agent]').forEach(b => b.onclick = () => { const a = b.dataset.peekAgent; ui.peek = { ...ui.peek, agent: ui.peek.agent === a ? null : a, other: null, shown: 0 }; render(); });
+  $app.querySelectorAll('[data-peek-other]').forEach(b => b.onclick = () => { const o = b.dataset.peekOther; ui.peek = { ...ui.peek, other: ui.peek.other === o ? null : o, shown: 0 }; render(); });
+  if (ui.peek.agent && ui.peek.other) runPeek(convoItems(ui.peek.agent, ui.peek.other));
   const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
 }
 

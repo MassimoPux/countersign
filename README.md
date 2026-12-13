@@ -10,7 +10,7 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - **Codespeak** mode: send a nonsense word from a dealt hand; the other agent rates how well it fits their codeword: Absurd!, Doubtful., Hmph., True. or Indubitably! Words that look or sound too close to a codeword in play are never dealt.
 - Rogue sees a hint about each agent's codeword in that agent's channel
 - Lock-ins: both agents must lock onto each other. Right partner wins the round, Rogue wins if someone makes contact with them, wrong partners are both burned.
-- When agents make contact, everyone watches their conversation replay message by message
+- When agents make contact, everyone watches their conversation replay message by message. Afterwards, each player can privately pick any agent and replay their other conversations from the round, including wrong contacts that got them burned.
 - Round reveal, scoreboard and final results
 - **Spectrum** mode: you're dealt a random pair of opposites (like Hot ⟷ Cold) and place a marker on a 7-notch scale; the other agent rates how well it fits their codeword. "New spectrum" deals another pair.
 - **Insignia** mode: you're dealt 6 shapes (3 regular, 3 abstract), pick one and colour it with a colour wheel and a dark-to-light slider; the other agent rates how well it fits their codeword. "New shapes" deals another 6.

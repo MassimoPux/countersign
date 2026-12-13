@@ -158,7 +158,7 @@ function startRound(room) {
   room.rs = {
     mode, rogueId, partner, word, pairs,
     roundWords: pairs.map(p => p.word),
-    knocked: new Set(), locks: {}, lockAt: {}, messages: [], hands: {}, feed: [], result: null,
+    knocked: new Set(), locks: {}, lockAt: {}, contacts: [], messages: [], hands: {}, feed: [], result: null,
   };
   room.phase = 'round';
 }
@@ -202,7 +202,8 @@ function resolveContact(room, a, b) {
     endRound(room, { type: 'pair', a, b, transcript: transcript(room, a, b) });
     return;
   }
-  // Wrong contact: both burned
+  // Wrong contact: both burned (remembered so the conversation replay can show it later)
+  rs.contacts.push({ a, b, aAt: rs.lockAt[a] || Date.now(), bAt: rs.lockAt[b] || Date.now() });
   rs.knocked.add(a); rs.knocked.add(b);
   addScore(room, a, -s.pointsWrong); addScore(room, b, -s.pointsWrong);
   for (const k of Object.keys(rs.locks)) if (k === a || k === b || rs.locks[k] === a || rs.locks[k] === b) delete rs.locks[k];
@@ -266,6 +267,9 @@ function view(room, pid, inner) {
     if (room.phase === 'roundEnd') {
       g.result = rs.result;
       g.reveal = { pairs: rs.pairs, rogueId: rs.rogueId };
+      // Once the round is over, every conversation is open for anyone to look through privately.
+      g.allMessages = rs.messages.map(m => ({ from: m.from, to: m.to, text: m.text, spectrum: m.spectrum, insignia: m.insignia, answer: m.answer, t: m.t, answeredAt: m.answeredAt }));
+      g.contacts = rs.contacts;
       g.isLastRound = room.round >= room.settings.rounds;
     }
     v.game = g;
