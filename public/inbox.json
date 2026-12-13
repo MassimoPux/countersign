@@ -10,5 +10,8 @@
 {"file": "img-5131.mp3", "source": "IMG_5131.mov", "dur": 1.62},
 {"file": "img-5132.mp3", "source": "IMG_5132.mov", "dur": 2.9},
 {"file": "img-5133.mp3", "source": "IMG_5133.mov", "dur": 2.14},
-{"file": "img-5134.mp3", "source": "IMG_5134.mov", "dur": 0.81}
+{"file": "img-5134.mp3", "source": "IMG_5134.mov", "dur": 0.81},
+{"file": "screen-grunt.mp3", "source": "YouTube: \"Grunt Strain Male, Female\" (@sounddunya)", "dur": 2.19, "suggested": "Grunt", "group": "voice", "tag": "Screen recording"},
+{"file": "screen-yummers.mp3", "source": "YouTube: \"Homelander says Yummers\" (The Boys)", "dur": 1.04, "suggested": "Yummers", "group": "voice", "tag": "Screen recording"},
+{"file": "screen-explosion.mp3", "source": "YouTube Shorts: \"Explosion Sound Effect\"", "dur": 2.32, "suggested": "Explosion", "group": "boom", "tag": "Screen recording"}
 ]

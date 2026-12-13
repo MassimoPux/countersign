@@ -43,7 +43,8 @@ h2 span { font: 600 14px Inter, sans-serif; color: var(--muted); letter-spacing:
 .t small { font: 600 12px Inter, sans-serif; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .w { display: flex; gap: 2px; align-items: center; height: 16px; }
 .w i { width: 3px; background: currentColor; display: block; }
-.t .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 8px 8px 12px; font-size: 12px; color: var(--muted); }
+.t .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 0 8px 8px 12px; font-size: 12px; color: var(--muted); }
+.t .foot > a, .t .foot > span:first-child { flex: 1 1 100%; }
 .t .foot a { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cut { flex: none; min-height: 32px; padding: 2px 10px; border: 2px solid var(--muted); background: transparent; color: var(--muted); font-size: 13px; letter-spacing: 1px; }
 .t.now { background: var(--red); border-color: var(--red); color: var(--bg); }
@@ -54,6 +55,16 @@ h2 span { font: 600 14px Inter, sans-serif; color: var(--muted); letter-spacing:
 .t.gone .p { text-decoration: line-through; }
 .t.gone .cut { background: var(--ink); border-color: var(--ink); color: var(--bg); opacity: 1; }
 .none { color: var(--muted); font-weight: 600; }
+.tag { display: inline-block; background: var(--red); color: var(--bg); font: 600 11px Inter, sans-serif; letter-spacing: 0; text-transform: none; padding: 1px 6px; }
+.t .tools { display: flex; gap: 4px; flex: 1 1 100%; }
+.t .tools button { flex: 1; }
+.t .was { font: 600 11px Inter, sans-serif; letter-spacing: 0; text-transform: none; color: var(--red); }
+.t.now .was { color: var(--bg); }
+.edit { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 10px; }
+.edit input, .edit select { font: 16px Inter, sans-serif; padding: 8px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); min-height: 44px; border-radius: 0; width: 100%; }
+.edit .btns { display: flex; gap: 6px; }
+.edit .btns button { flex: 1; min-height: 40px; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); font-size: 14px; letter-spacing: 1px; }
+.edit .btns button.ghost { background: transparent; color: var(--ink); }
 
 /* New clips to name */
 #inbox .clip { border: 3px solid var(--ink); background: var(--card); padding: 12px; display: grid; grid-template-columns: 56px 1fr; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
@@ -76,7 +87,7 @@ footer { margin-top: 30px; border-top: 3px solid var(--ink); padding-top: 12px; 
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Countersign<br>sound bank</h1><p>Every sound in Frequency mode. Tap a tile to hear it. <a href="/">Back to the game</a></p></div></header>
+<header><div class="in"><h1>Countersign<br>sound bank</h1><p>Every sound in Frequency mode. Tap a tile to hear it, rename it or mark it to cut. <a href="/">Back to the game</a></p></div></header>
 <div class="bar"><div class="in">
   <input id="q" type="search" placeholder="Search sounds" aria-label="Search sounds">
   <button class="act" id="rand">▶ Random three</button>
@@ -100,7 +111,8 @@ const GROUPS = { voice: 'Voices', crowd: 'Crowds', body: 'Body noises', animal: 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let SOUNDS = [], INBOX = [], group = 'all', q = '';
 // Your edits, kept on this phone: { cut: {id: true}, clips: {file: {name, group, skip}} }
-let saved = { cut: {}, clips: {} };
+let saved = { cut: {}, clips: {}, edits: {} };
+let editing = null; // id of the bank sound being renamed
 try { saved = Object.assign(saved, JSON.parse(localStorage.getItem('cs-soundbank') || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem('cs-soundbank', JSON.stringify(saved)); } catch (e) {} };
 const wave = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Array.from({ length: 9 }, (_, i) => `<i style="height:${4 + ((h >> (i * 3)) & 7) * 1.7}px"></i>`).join(''); };
@@ -122,7 +134,10 @@ async function play(url, key, tok) {
 }
 const soundUrl = id => `/sounds/${id}.mp3`;
 const $seq = document.getElementById('seq'), $rand = document.getElementById('rand');
-const labelOf = id => (SOUNDS.find(s => s.id === id) || {}).label || id;
+// A bank sound as you've edited it (new name or group), falling back to the game's own
+const shownLabel = s => (saved.edits[s.id] && saved.edits[s.id].label) || s.label;
+const shownGroup = s => (saved.edits[s.id] && saved.edits[s.id].group) || s.group;
+const labelOf = id => { const s = SOUNDS.find(x => x.id === id); return s ? shownLabel(s) : id; };
 function setSeq(ids, step) {
   $rand.textContent = ids ? '■ Stop' : '▶ Random three'; $rand.classList.toggle('stop', !!ids);
   $seq.innerHTML = ids ? ids.map((id, i) => i === step ? `<b>${esc(labelOf(id))}</b>` : esc(labelOf(id))).join(' → ') : '';
@@ -140,13 +155,17 @@ function randomThree() {
 // ---------- The bank ----------
 function renderList() {
   const words = q.toLowerCase().trim();
-  const shown = SOUNDS.filter(s => (group === 'all' || s.group === group) && (!words || (s.label + ' ' + GROUPS[s.group]).toLowerCase().includes(words)));
+  const shown = SOUNDS.filter(s => (group === 'all' || shownGroup(s) === group) && (!words || (shownLabel(s) + ' ' + s.label + ' ' + GROUPS[shownGroup(s)]).toLowerCase().includes(words)));
   document.getElementById('list').innerHTML = shown.length ? Object.keys(GROUPS).map(g => {
-    const l = shown.filter(s => s.group === g); if (!l.length) return '';
+    const l = shown.filter(s => shownGroup(s) === g); if (!l.length) return '';
     return `<section><h2>${GROUPS[g]} <span>${l.length}</span></h2><div class="grid">${l.map(s => `
       <div class="t${saved.cut[s.id] ? ' gone' : ''}${'s:' + s.id === nowKey ? ' now' : ''}" data-key="s:${esc(s.id)}">
-        <button class="p" data-play="${esc(s.id)}" aria-label="Play ${esc(s.label)}"><span class="w">${wave(s.id)}</span>${esc(s.label)}<small>${(+s.dur).toFixed(1)} s</small></button>
-        <div class="foot"><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.author)}</a><button class="cut" data-cut="${esc(s.id)}" aria-pressed="${!!saved.cut[s.id]}">${saved.cut[s.id] ? 'Cut' : 'Cut?'}</button></div>
+        <button class="p" data-play="${esc(s.id)}" aria-label="Play ${esc(shownLabel(s))}"><span class="w">${wave(s.id)}</span>${esc(shownLabel(s))}${shownLabel(s) !== s.label ? `<span class="was">was ${esc(s.label)}</span>` : ''}<small>${(+s.dur).toFixed(1)} s${s.tag ? ` <span class="tag">${esc(s.tag)}</span>` : ''}</small></button>
+        ${editing === s.id ? `<div class="edit">
+          <input id="ed-name" value="${esc(shownLabel(s))}" aria-label="New name" maxlength="24">
+          <select id="ed-group" aria-label="Group">${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}"${shownGroup(s) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          <div class="btns"><button data-save="${esc(s.id)}">Save</button><button class="ghost" data-cancel>Cancel</button></div>
+        </div>` : `<div class="foot">${s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.author)}</a>` : `<span>${esc(s.author || '')}</span>`}<span class="tools"><button class="cut" data-edit="${esc(s.id)}">Rename</button><button class="cut" data-cut="${esc(s.id)}" aria-pressed="${!!saved.cut[s.id]}">${saved.cut[s.id] ? 'Cut' : 'Cut?'}</button></span></div>`}
       </div>`).join('')}</div></section>`;
   }).join('') : '<p class="none" style="margin-top:24px">No sounds match that search.</p>';
 }
@@ -162,7 +181,7 @@ function renderInbox() {
     <div class="clip${st.skip ? ' skip' : ''}${'c:' + c.file === nowKey ? ' now' : ''}" data-key="c:${esc(c.file)}">
       <button class="play" data-clip="${i}" aria-label="Play clip ${i + 1}">▶</button>
       <div style="font:400 20px Anton,sans-serif;text-transform:uppercase">Clip ${i + 1}</div>
-      <div class="src">${esc(c.source || '')}${c.dur ? ` · ${(+c.dur).toFixed(1)} s` : ''}</div>
+      <div class="src">${esc(c.source || '')}${c.dur ? ` · ${(+c.dur).toFixed(1)} s` : ''}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ''}</div>
       <div class="row">
         <input data-name="${i}" value="${esc(st.name)}" placeholder="Name it, e.g. Dog bark" aria-label="Name for clip ${i + 1}">
         <select data-group="${i}" aria-label="Group for clip ${i + 1}"><option value="">Group…</option>${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}"${st.group === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
@@ -176,8 +195,10 @@ function renderReport() {
   const lines = [];
   const named = INBOX.map(c => [c, clipState(c)]);
   const keep = named.filter(([, s]) => !s.skip), skip = named.filter(([, s]) => s.skip);
-  if (keep.length) lines.push('ADD:', ...keep.map(([c, s]) => `${c.file} | ${s.name.trim() || '(no name)'} | ${GROUPS[s.group] || '(no group)'}`));
+  if (keep.length) lines.push('ADD:', ...keep.map(([c, s]) => `${c.file} | ${s.name.trim() || '(no name)'} | ${GROUPS[s.group] || '(no group)'}${c.tag ? ` | tag: ${c.tag}` : ''}`));
   if (skip.length) lines.push('SKIP:', ...skip.map(([c]) => c.file));
+  const ren = SOUNDS.filter(s => saved.edits[s.id] && !saved.cut[s.id]);
+  if (ren.length) lines.push('RENAME:', ...ren.map(s => `${s.id} (was ${s.label}) | ${shownLabel(s)} | ${GROUPS[shownGroup(s)]}`));
   const cut = SOUNDS.filter(s => saved.cut[s.id]);
   if (cut.length) lines.push('CUT FROM THE BANK:', ...cut.map(s => `${s.id} (${s.label})`));
   document.getElementById('report').hidden = !lines.length;
@@ -196,6 +217,19 @@ document.addEventListener('click', e => {
   if (c) { const clip = INBOX[+c.dataset.clip]; const key = 'c:' + clip.file; if (nowKey === key) return stop(); stop(); play('/inbox/' + clip.file, key, token); }
   if (cut) { const id = cut.dataset.cut; if (saved.cut[id]) delete saved.cut[id]; else saved.cut[id] = true; store(); renderList(); renderReport(); }
   if (sk) { const st = clipState(INBOX[+sk.dataset.skip]); st.skip = !st.skip; store(); renderInbox(); renderReport(); }
+  const ed = e.target.closest('[data-edit]'), sv = e.target.closest('[data-save]');
+  if (ed) { editing = ed.dataset.edit; renderList(); const i = document.getElementById('ed-name'); if (i) { i.focus(); i.select(); } }
+  if (e.target.closest('[data-cancel]')) { editing = null; renderList(); }
+  if (sv) {
+    const s = SOUNDS.find(x => x.id === sv.dataset.save); const label = document.getElementById('ed-name').value.trim(); const g = document.getElementById('ed-group').value;
+    if (!label || (label === s.label && g === s.group)) delete saved.edits[s.id];
+    else saved.edits[s.id] = { label: label || s.label, group: g };
+    editing = null; store(); renderList(); renderReport();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'ed-name' && e.key === 'Enter') document.querySelector('[data-save]')?.click();
+  if (e.target.id === 'ed-name' && e.key === 'Escape') document.querySelector('[data-cancel]')?.click();
 });
 document.addEventListener('input', e => {
   const n = e.target.closest('[data-name]'); if (n) { clipState(INBOX[+n.dataset.name]).name = n.value; store(); renderReport(); }
