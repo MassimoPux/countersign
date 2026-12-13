@@ -1,7 +1,7 @@
 // Countersign service worker
 // Keeps a copy of the app so it opens instantly, even while the Render server is asleep.
 // The page itself then shows the "waking up" screen until the server answers.
-const VERSION = 'cs-v12';
+const VERSION = 'cs-v13';
 const SHELL = ['/', '/shapes.json', '/sounds.json', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 const NAV_TIMEOUT = 3500; // ms to wait for the live page before showing the saved copy
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
-  if (url.pathname === '/events' || url.pathname === '/api' || url.pathname === '/health') return; // always live
+  if (url.pathname === '/events' || url.pathname === '/api' || url.pathname === '/health' || url.pathname.startsWith('/inbox')) return; // always live
 
   // Pages: try the live server briefly, fall back to the saved copy.
   if (req.mode === 'navigate') {

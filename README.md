@@ -61,5 +61,6 @@ Games live in the server's memory, so a restart or redeploy ends any games in pr
 - `public/manifest.webmanifest`: app name, colours and icons for the home screen
 - `spectrums.txt`: Spectrum mode's pairs of opposites, one per line as `Left | Right`. Edit this to add more.
 - `public/sounds.json` and `public/sounds/`: Frequency's 82 sounds (id, label, group, length in seconds) and the MP3s. All CC0; where each one came from is in `SOUNDS.md`.
+- `public/soundbank.html`: open `/soundbank.html` on the game's site to hear every Frequency sound, mark sounds to cut, and name new clips waiting in `public/inbox/` (listed in `public/inbox.json`). It builds a list of changes to copy and send back.
 - `public/shapes.json`: Insignia's shapes (id, name, regular or abstract, and the SVG drawing on a 100×100 grid using `currentColor`).
 - `words.csv`: codewords with their categories and Rogue hints. Each word has several hints separated by `;`, and one is picked at random each round. Try to reuse hints across words, so that no hint points to just one codeword.

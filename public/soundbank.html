@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d7372a">
+<title>Countersign sound bank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #f1e6d0; --ink: #141210; --card: #fbf6ea; --red: #d7372a; --muted: #6b5f52; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+h1, h2, button, select { font-family: Anton, Impact, "Arial Narrow Bold", sans-serif; font-weight: 400; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 16px 60px; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+header { background: var(--red); color: var(--bg); position: relative; overflow: hidden; padding-top: env(safe-area-inset-top); }
+header .in { max-width: 1100px; margin: 0 auto; padding: 26px 16px 22px; position: relative; z-index: 1; }
+header h1 { font-size: clamp(40px, 11vw, 64px); line-height: 1; margin: 0; letter-spacing: 1px; text-transform: uppercase; }
+header p { margin: 8px 0 0; max-width: 520px; font-weight: 600; }
+header a { color: var(--bg); }
+header::after { content: ""; position: absolute; right: -60px; top: -40px; width: 230px; height: 230px; border-radius: 50%; border: 22px solid var(--ink); }
+
+.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 3px solid var(--ink); padding: 10px 0; }
+.bar .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar input { flex: 1 1 160px; font: 16px Inter, sans-serif; padding: 9px 12px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); min-height: 44px; border-radius: 0; }
+.chips { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 100%; padding-bottom: 2px; }
+.chips button, .act { flex: none; min-height: 42px; padding: 6px 12px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font-size: 15px; letter-spacing: 1px; text-transform: uppercase; }
+.chips button.on, .act { background: var(--ink); color: var(--bg); }
+.act.stop { background: var(--red); border-color: var(--red); }
+.seq { flex: 1 1 100%; font-weight: 600; font-size: 14px; color: var(--muted); }
+.seq:empty { display: none; }
+.seq b { color: var(--red); }
+
+h2 { font-size: 28px; letter-spacing: 1px; text-transform: uppercase; margin: 26px 0 10px; display: flex; align-items: baseline; gap: 10px; }
+h2 span { font: 600 14px Inter, sans-serif; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.t { position: relative; border: 3px solid var(--ink); background: var(--card); }
+.t .p { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 12px 12px 8px; min-height: 84px; border: 0; background: none; color: inherit; text-align: left; font-size: 19px; line-height: 1.05; letter-spacing: .5px; text-transform: uppercase; }
+.t small { font: 600 12px Inter, sans-serif; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.w { display: flex; gap: 2px; align-items: center; height: 16px; }
+.w i { width: 3px; background: currentColor; display: block; }
+.t .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 8px 8px 12px; font-size: 12px; color: var(--muted); }
+.t .foot a { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cut { flex: none; min-height: 32px; padding: 2px 10px; border: 2px solid var(--muted); background: transparent; color: var(--muted); font-size: 13px; letter-spacing: 1px; }
+.t.now { background: var(--red); border-color: var(--red); color: var(--bg); }
+.t.now small, .t.now .foot { color: var(--bg); }
+.t.now .w i { animation: b .45s ease-in-out infinite alternate; }
+@keyframes b { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.t.gone { opacity: .45; }
+.t.gone .p { text-decoration: line-through; }
+.t.gone .cut { background: var(--ink); border-color: var(--ink); color: var(--bg); opacity: 1; }
+.none { color: var(--muted); font-weight: 600; }
+
+/* New clips to name */
+#inbox .clip { border: 3px solid var(--ink); background: var(--card); padding: 12px; display: grid; grid-template-columns: 56px 1fr; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+#inbox .clip.now { border-color: var(--red); }
+#inbox .clip.skip { opacity: .5; }
+.play { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--red); color: var(--bg); font-size: 20px; grid-row: span 2; }
+.clip .src { font-size: 13px; color: var(--muted); font-weight: 600; }
+.clip .row { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
+.clip input { flex: 1 1 160px; font: 16px Inter, sans-serif; padding: 8px 10px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); min-height: 44px; border-radius: 0; }
+.clip select { flex: 1 1 120px; font-size: 15px; letter-spacing: 1px; padding: 8px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); min-height: 44px; border-radius: 0; }
+.clip .keep { flex: none; min-height: 44px; padding: 6px 14px; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); font-size: 15px; letter-spacing: 1px; }
+.clip.skip .keep { background: transparent; color: var(--ink); }
+
+#report { border: 3px solid var(--ink); background: var(--ink); color: var(--bg); padding: 14px; margin-top: 28px; }
+#report h2 { margin: 0 0 6px; }
+#report p { margin: 0 0 10px; font-size: 14px; }
+#report textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--ink); border: 0; padding: 10px; border-radius: 0; }
+#report .act { background: var(--red); border-color: var(--red); margin-top: 8px; width: 100%; }
+footer { margin-top: 30px; border-top: 3px solid var(--ink); padding-top: 12px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Countersign<br>sound bank</h1><p>Every sound in Frequency mode. Tap a tile to hear it. <a href="/">Back to the game</a></p></div></header>
+<div class="bar"><div class="in">
+  <input id="q" type="search" placeholder="Search sounds" aria-label="Search sounds">
+  <button class="act" id="rand">▶ Random three</button>
+  <div class="chips" id="chips"></div>
+  <div class="seq" id="seq" aria-live="polite"></div>
+</div></div>
+<main>
+  <section id="inbox" hidden></section>
+  <div id="list"><p class="none" style="margin-top:24px">Loading sounds…</p></div>
+  <section id="report" hidden>
+    <h2>Your changes</h2>
+    <p>Copy this and paste it to Claude to update the game.</p>
+    <textarea id="out" readonly aria-label="Your changes"></textarea>
+    <button class="act" id="copy">Copy</button>
+  </section>
+  <footer>All sounds are CC0 (public domain). Credits are under each tile and in SOUNDS.md in the game's repository.</footer>
+</main>
+<script>
+{
+const GROUPS = { voice: 'Voices', crowd: 'Crowds', body: 'Body noises', animal: 'Animals', cartoon: 'Cartoon', music: 'Music', boom: 'Booms and crashes', world: 'Everyday' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let SOUNDS = [], INBOX = [], group = 'all', q = '';
+// Your edits, kept on this phone: { cut: {id: true}, clips: {file: {name, group, skip}} }
+let saved = { cut: {}, clips: {} };
+try { saved = Object.assign(saved, JSON.parse(localStorage.getItem('cs-soundbank') || '{}')); } catch (e) {}
+const store = () => { try { localStorage.setItem('cs-soundbank', JSON.stringify(saved)); } catch (e) {} };
+const wave = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Array.from({ length: 9 }, (_, i) => `<i style="height:${4 + ((h >> (i * 3)) & 7) * 1.7}px"></i>`).join(''); };
+
+// ---------- Audio (Web Audio: fetch once, decode, one sound at a time) ----------
+let ctx = null; const bufs = {}; let src = null, token = 0, nowKey = null;
+function audio() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+const load = url => bufs[url] || (bufs[url] = fetch(url).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => audio().decodeAudioData(b, ok, no))).catch(e => { delete bufs[url]; throw e; }));
+function mark(key) { nowKey = key; document.querySelectorAll('.now').forEach(t => t.classList.remove('now')); if (key) document.querySelectorAll(`[data-key="${CSS.escape(key)}"]`).forEach(t => t.classList.add('now')); }
+function stop() { token++; if (src) { try { src.onended = null; src.stop(); } catch (e) {} src = null; } mark(null); setSeq(null); }
+async function play(url, key, tok) {
+  let b; try { b = await load(url); } catch (e) { return; }
+  if (tok !== token) return;
+  return new Promise(done => { src = audio().createBufferSource(); src.buffer = b; src.connect(ctx.destination); mark(key); src.onended = () => { mark(null); done(); }; src.start(); });
+}
+const soundUrl = id => `/sounds/${id}.mp3`;
+const $seq = document.getElementById('seq'), $rand = document.getElementById('rand');
+const labelOf = id => (SOUNDS.find(s => s.id === id) || {}).label || id;
+function setSeq(ids, step) {
+  $rand.textContent = ids ? '■ Stop' : '▶ Random three'; $rand.classList.toggle('stop', !!ids);
+  $seq.innerHTML = ids ? ids.map((id, i) => i === step ? `<b>${esc(labelOf(id))}</b>` : esc(labelOf(id))).join(' → ') : '';
+}
+async function playThree(ids) {
+  stop(); audio(); const tok = token; ids.forEach(id => load(soundUrl(id)).catch(() => {}));
+  for (let i = 0; i < ids.length; i++) { if (tok !== token) return; setSeq(ids, i); await play(soundUrl(ids[i]), 's:' + ids[i], tok); await new Promise(r => setTimeout(r, 220)); }
+  if (tok === token) setSeq(null);
+}
+function randomThree() {
+  const gs = Object.keys(GROUPS).sort(() => Math.random() - .5).slice(0, 3);
+  return gs.map(g => { const l = SOUNDS.filter(s => s.group === g && !saved.cut[s.id]); return l.length ? l[Math.floor(Math.random() * l.length)].id : null; }).filter(Boolean);
+}
+
+// ---------- The bank ----------
+function renderList() {
+  const words = q.toLowerCase().trim();
+  const shown = SOUNDS.filter(s => (group === 'all' || s.group === group) && (!words || (s.label + ' ' + GROUPS[s.group]).toLowerCase().includes(words)));
+  document.getElementById('list').innerHTML = shown.length ? Object.keys(GROUPS).map(g => {
+    const l = shown.filter(s => s.group === g); if (!l.length) return '';
+    return `<section><h2>${GROUPS[g]} <span>${l.length}</span></h2><div class="grid">${l.map(s => `
+      <div class="t${saved.cut[s.id] ? ' gone' : ''}${'s:' + s.id === nowKey ? ' now' : ''}" data-key="s:${esc(s.id)}">
+        <button class="p" data-play="${esc(s.id)}" aria-label="Play ${esc(s.label)}"><span class="w">${wave(s.id)}</span>${esc(s.label)}<small>${(+s.dur).toFixed(1)} s</small></button>
+        <div class="foot"><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.author)}</a><button class="cut" data-cut="${esc(s.id)}" aria-pressed="${!!saved.cut[s.id]}">${saved.cut[s.id] ? 'Cut' : 'Cut?'}</button></div>
+      </div>`).join('')}</div></section>`;
+  }).join('') : '<p class="none" style="margin-top:24px">No sounds match that search.</p>';
+}
+
+// ---------- New clips from your videos, waiting for names ----------
+const clipState = c => saved.clips[c.file] || (saved.clips[c.file] = { name: c.suggested || '', group: c.group || '', skip: false });
+function renderInbox() {
+  const box = document.getElementById('inbox');
+  box.hidden = !INBOX.length; if (!INBOX.length) return;
+  box.innerHTML = `<h2>New clips <span>${INBOX.length} to name</span></h2>
+    <p style="margin:-4px 0 12px;font-size:14px;color:var(--muted);font-weight:600">Give each clip a name and a group, or skip it. Then copy your changes at the bottom and send them to Claude.</p>` +
+    INBOX.map((c, i) => { const st = clipState(c); return `
+    <div class="clip${st.skip ? ' skip' : ''}${'c:' + c.file === nowKey ? ' now' : ''}" data-key="c:${esc(c.file)}">
+      <button class="play" data-clip="${i}" aria-label="Play clip ${i + 1}">▶</button>
+      <div style="font:400 20px Anton,sans-serif;text-transform:uppercase">Clip ${i + 1}</div>
+      <div class="src">${esc(c.source || '')}${c.dur ? ` · ${(+c.dur).toFixed(1)} s` : ''}</div>
+      <div class="row">
+        <input data-name="${i}" value="${esc(st.name)}" placeholder="Name it, e.g. Dog bark" aria-label="Name for clip ${i + 1}">
+        <select data-group="${i}" aria-label="Group for clip ${i + 1}"><option value="">Group…</option>${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}"${st.group === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+        <button class="keep" data-skip="${i}">${st.skip ? 'Skipped' : 'Keep'}</button>
+      </div>
+    </div>`; }).join('');
+}
+
+// ---------- What to send back ----------
+function renderReport() {
+  const lines = [];
+  const named = INBOX.map(c => [c, clipState(c)]);
+  const keep = named.filter(([, s]) => !s.skip), skip = named.filter(([, s]) => s.skip);
+  if (keep.length) lines.push('ADD:', ...keep.map(([c, s]) => `${c.file} | ${s.name.trim() || '(no name)'} | ${GROUPS[s.group] || '(no group)'}`));
+  if (skip.length) lines.push('SKIP:', ...skip.map(([c]) => c.file));
+  const cut = SOUNDS.filter(s => saved.cut[s.id]);
+  if (cut.length) lines.push('CUT FROM THE BANK:', ...cut.map(s => `${s.id} (${s.label})`));
+  document.getElementById('report').hidden = !lines.length;
+  document.getElementById('out').value = 'Countersign sound bank changes\n' + lines.join('\n');
+}
+const renderAll = () => { renderInbox(); renderList(); renderReport(); };
+
+// ---------- Events ----------
+document.getElementById('chips').innerHTML = ['all', ...Object.keys(GROUPS)].map(g => `<button data-g="${g}" class="${g === group ? 'on' : ''}">${g === 'all' ? 'All' : GROUPS[g]}</button>`).join('');
+document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; document.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
+document.getElementById('q').addEventListener('input', e => { q = e.target.value; renderList(); });
+$rand.addEventListener('click', () => { if ($rand.classList.contains('stop')) stop(); else playThree(randomThree()); });
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'), c = e.target.closest('[data-clip]'), cut = e.target.closest('[data-cut]'), sk = e.target.closest('[data-skip]');
+  if (p) { const key = 's:' + p.dataset.play; if (nowKey === key) return stop(); stop(); play(soundUrl(p.dataset.play), key, token); }
+  if (c) { const clip = INBOX[+c.dataset.clip]; const key = 'c:' + clip.file; if (nowKey === key) return stop(); stop(); play('/inbox/' + clip.file, key, token); }
+  if (cut) { const id = cut.dataset.cut; if (saved.cut[id]) delete saved.cut[id]; else saved.cut[id] = true; store(); renderList(); renderReport(); }
+  if (sk) { const st = clipState(INBOX[+sk.dataset.skip]); st.skip = !st.skip; store(); renderInbox(); renderReport(); }
+});
+document.addEventListener('input', e => {
+  const n = e.target.closest('[data-name]'); if (n) { clipState(INBOX[+n.dataset.name]).name = n.value; store(); renderReport(); }
+});
+document.addEventListener('change', e => {
+  const g = e.target.closest('[data-group]'); if (g) { clipState(INBOX[+g.dataset.group]).group = g.value; store(); renderReport(); }
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const t = document.getElementById('out'); const b = document.getElementById('copy');
+  try { await navigator.clipboard.writeText(t.value); b.textContent = 'Copied'; }
+  catch (e) { t.focus(); t.select(); b.textContent = 'Selected: press Copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2200);
+});
+
+// ---------- Load ----------
+Promise.all([
+  fetch('/sounds.json').then(r => r.json()),
+  fetch('/inbox.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []),
+]).then(([s, inbox]) => { SOUNDS = s; INBOX = Array.isArray(inbox) ? inbox : []; renderAll(); })
+  .catch(() => { document.getElementById('list').innerHTML = '<p class="none" style="margin-top:24px">Couldn\'t load the sounds. Check your connection and reload.</p>'; });
+}
+</script>
+</body>
+</html>
