@@ -59,4 +59,4 @@ Games live in the server's memory, so a restart or redeploy ends any games in pr
 - `public/sw.js`: saves the app on the phone and handles the wake-up screen
 - `public/manifest.webmanifest`: app name, colours and icons for the home screen
 - `spectrums.txt`: Spectrum mode's pairs of opposites, one per line as `Left | Right`. Edit this to add more.
-- `words.csv`: codewords with their categories and Rogue hints. Edit this to change the word list.
+- `words.csv`: codewords with their categories and Rogue hints. Each word has several hints separated by `;`, and one is picked at random each round. Try to reuse hints across words, so that no hint points to just one codeword.
