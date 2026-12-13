@@ -73,10 +73,11 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 // Skips any listed word that happens to look too close to a codeword in play this round.
+const STOPWORDS = new Set(['the', 'and', 'of']); // little words in names like "The Hulk" don't count
 function isSafe(g, roundWords) {
   const w = g.toLowerCase();
   for (const raw of roundWords) {
-    for (const part of raw.toLowerCase().split(/[^a-z]+/).filter(p => p.length >= 3)) {
+    for (const part of raw.toLowerCase().split(/[^a-z]+/).filter(p => p.length >= 3 && !STOPWORDS.has(p))) {
       if (lev(w, part) <= 2 || w.includes(part) || part.includes(w)) return false;
     }
   }
