@@ -1,7 +1,7 @@
 // Countersign service worker
 // Keeps a copy of the app so it opens instantly, even while the Render server is asleep.
 // The page itself then shows the "waking up" screen until the server answers.
-const VERSION = 'cs-v13';
+const VERSION = 'cs-v14';
 const SHELL = ['/', '/shapes.json', '/sounds.json', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 const NAV_TIMEOUT = 3500; // ms to wait for the live page before showing the saved copy
 
@@ -32,20 +32,31 @@ self.addEventListener('fetch', e => {
 
   // Pages: try the live server briefly, fall back to the saved copy.
   if (req.mode === 'navigate') {
+    // The game itself is saved as '/'; other pages (like /soundbank.html) under their own address.
+    const key = (url.pathname === '/' || url.pathname === '/index.html') ? '/' : url.pathname;
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);
-      const live = fetch(req).then(res => { if (isOurs(res)) cache.put('/', res.clone()); return res; });
+      const live = fetch(req).then(res => { if (isOurs(res)) cache.put(key, res.clone()); return res; });
       const timeout = new Promise(r => setTimeout(() => r(null), NAV_TIMEOUT));
       try {
         const res = await Promise.race([live, timeout]);
         if (isOurs(res)) return res;
       } catch (err) {}
-      return (await cache.match('/')) || live;
+      return (await cache.match(key)) || live;
     })());
     return;
   }
 
-  // Everything else (icons, manifest): saved copy first, refresh in the background.
+  // Lists that change (sounds, shapes): live first, saved copy only when offline.
+  if (url.pathname.endsWith('.json')) {
+    e.respondWith(caches.open(VERSION).then(async c => {
+      try { const res = await fetch(req, { cache: 'no-store' }); if (isOurs(res)) c.put(req, res.clone()); return res; }
+      catch (err) { return (await c.match(req)) || Response.error(); }
+    }));
+    return;
+  }
+
+  // Everything else (icons, manifest, sound files): saved copy first, refresh in the background.
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req);
     const fresh = fetch(req).then(res => { if (isOurs(res)) c.put(req, res.clone()); return res; }).catch(() => hit);

@@ -532,7 +532,7 @@ const server = http.createServer((req, res) => {
     if (e) { res.writeHead(404); res.end('Not found'); return; }
     const headers = { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' };
     if (file === '/sw.js') { headers['Cache-Control'] = 'no-cache'; headers['Service-Worker-Allowed'] = '/'; }
-    else if (file === '/index.html') headers['Cache-Control'] = 'no-cache';
+    else if (/\.(html|json)$/.test(file)) headers['Cache-Control'] = 'no-cache'; // pages and lists: always check for a newer copy
     else headers['Cache-Control'] = 'public, max-age=86400';
     res.writeHead(200, headers); res.end(buf);
   });
