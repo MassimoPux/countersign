@@ -150,6 +150,21 @@
   .spec .legend { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: 1px; opacity: .7; margin-top: 2px; }
   .bub.sig .spec .n.on { border-color: var(--bg); }
   .bub.spc { min-width: 230px; }
+  /* Insignia */
+  .insig { display: inline-flex; align-items: center; justify-content: center; background: #fbf6ea; border: 2px solid var(--ink); flex: none; vertical-align: middle; }
+  .insig svg { width: 78%; height: 78%; filter: drop-shadow(0 0 .6px #141210) drop-shadow(0 0 .6px #141210); }
+  .shapegrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .shapegrid button { padding: 0; min-height: 0; aspect-ratio: 1; border: 2px solid var(--ink); background: #fbf6ea; display: flex; align-items: center; justify-content: center; }
+  .shapegrid button svg { width: 78%; height: 78%; filter: drop-shadow(0 0 .6px #141210) drop-shadow(0 0 .6px #141210); }
+  .shapegrid button.on { outline: 4px solid var(--red); outline-offset: 1px; }
+  .picker { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+  .wheel { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 3px solid var(--ink); touch-action: none; flex: none; cursor: crosshair; }
+  .wheel .dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+  .picker .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .light { width: 100%; -webkit-appearance: none; appearance: none; height: 26px; border: 3px solid var(--ink); margin: 0; }
+  .light::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 30px; background: var(--bg); border: 3px solid var(--ink); }
+  .light::-moz-range-thumb { width: 14px; height: 26px; background: var(--bg); border: 3px solid var(--ink); border-radius: 0; }
+  .bub.ins { min-width: 0; }
   /* Contact replay */
   .replay { border: 3px solid var(--ink); padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
   .bub { max-width: 78%; padding: 8px 12px; border: 2px solid var(--ink); background: var(--bg); }
@@ -263,8 +278,18 @@ const isHost = () => !!RAW && RAW.hostId === RAW.me;
 const ANSWERS = { 1: 'Absurd!', 2: 'Doubtful.', 3: 'Hmph.', 4: 'True.', 5: 'Indubitably!' };
 // A spectrum signal: two opposites with the sender's marker (1 = fully left, 7 = fully right)
 const specBar = (sp, extra = '') => `<div class="spec ${extra}" role="img" aria-label="${esc(sp.left)} to ${esc(sp.right)}, position ${sp.value} of 7"><div class="ends"><span>${esc(sp.left)}</span><span>${esc(sp.right)}</span></div><div class="track">${[1, 2, 3, 4, 5, 6, 7].map(n => `<span class="n ${n === sp.value ? 'on' : ''}"></span>`).join('')}</div></div>`;
+// Insignia shapes come from shapes.json (the same file the server deals from)
+let SHAPES = {};
+fetch('/shapes.json').then(r => r.json()).then(list => { SHAPES = Object.fromEntries(list.map(x => [x.id, x])); if (S) render(); }).catch(() => {});
+const shapeSVG = (id, color) => `<svg viewBox="0 0 100 100" style="color:${color}" aria-hidden="true">${SHAPES[id] ? SHAPES[id].svg : ''}</svg>`;
+const insigHTML = (ins, size = 56) => `<span class="insig" style="width:${size}px;height:${size}px" role="img" aria-label="${esc(SHAPES[ins.shape] ? SHAPES[ins.shape].name : 'Shape')} in ${esc(ins.color)}">${shapeSVG(ins.shape, ins.color)}</span>`;
+function hslHex(h, s, l) {
+  s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, '0');
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
 // Shows any signal, whichever mode it came from
-const sigHTML = (m, big) => m.spectrum ? specBar(m.spectrum) : `<div class="word"${big ? ' style="font-size:24px"' : ''}>${esc(m.text)}</div>`;
+const sigHTML = (m, big) => m.insignia ? insigHTML(m.insignia, big ? 72 : 56) : m.spectrum ? specBar(m.spectrum) : `<div class="word"${big ? ' style="font-size:24px"' : ''}>${esc(m.text)}</div>`;
 const ansLabel = a => `<span class="ans a${a}">${ANSWERS[a] || ''}</span>`;
 // Five answer buttons, worst to best: three on the first row, two on the second
 const ansButtons = id => `<div class="ansgrid">${[1, 2, 3, 4, 5].map(a => `<button class="small a${a}" data-ans="${a}" data-id="${id}">${ANSWERS[a]}</button>`).join('')}</div>`;
@@ -273,6 +298,7 @@ const miniBars = list => `<span class="bars5" aria-label="Answers">${list.slice(
 
 // ---------- Render ----------
 function render() {
+  if (ui.dragging) { ui.pendingRender = true; return; } // don't redraw under a finger on the colour wheel
   if (S && S.phase !== 'roundEnd') clearTimeout(replayTimer);
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
@@ -418,7 +444,7 @@ function identityCard(g) {
     <div class="dossier">
       <div class="label">Your codeword · ${esc(g.category)}</div>
       <div class="big">${esc(g.word)}</div>
-      <div class="desc">One other agent holds this word. ${g.mode === 'spectrum' ? 'Judge every marker by how well it fits.' : 'Judge every signal by its sound.'}</div>
+      <div class="desc">One other agent holds this word. ${g.mode === 'spectrum' ? 'Judge every marker by how well it fits.' : g.mode === 'insignia' ? 'Judge every insignia by how well it fits.' : 'Judge every signal by its sound.'}</div>
     </div>`;
 }
 
@@ -498,7 +524,9 @@ function renderThread() {
   if (!p) { ui.thread = null; return render(); }
   const msgs = g.messages.filter(m => (m.from === me && m.to === id) || (m.from === id && m.to === me)).sort((a, b) => a.t - b.t);
   const pendingOut = msgs.some(m => m.from === me && !m.answer);
-  const spectrum = g.mode === 'spectrum';
+  const spectrum = g.mode === 'spectrum'; const insignia = g.mode === 'insignia';
+  if (insignia && !ui.hsl) ui.hsl = { h: Math.floor(Math.random() * 360), s: 70, l: 50 }; // a random starting colour
+  const col = ui.hsl ? hslHex(ui.hsl.h, ui.hsl.s, ui.hsl.l) : '#141210';
   const hand = g.hands[id] || (spectrum ? null : []);
   const canAct = !g.knocked && !p.knocked;
   const locked = g.myLock === id;
@@ -520,9 +548,22 @@ function renderThread() {
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
-      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" style="margin-top:12px">↻ New ${spectrum ? 'spectrum' : 'words'}</button>`}</div>
+      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" style="margin-top:12px">↻ New ${spectrum ? 'spectrum' : insignia ? 'shapes' : 'words'}</button>`}</div>
       ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
-        ${spectrum && hand ? `
+        ${insignia && hand ? `
+        <div class="card">
+          <div class="shapegrid">${hand.map(sh => `<button class="${ui.sel === sh ? 'on' : ''}" data-shape="${esc(sh)}" aria-label="${esc(SHAPES[sh] ? SHAPES[sh].name : sh)}">${shapeSVG(sh, col)}</button>`).join('')}</div>
+          <div class="picker">
+            <div class="wheel" id="wheel" aria-label="Colour wheel"><span class="dot" id="wheeldot"></span></div>
+            <div class="side">
+              <span id="preview">${ui.sel ? insigHTML({ shape: ui.sel, color: col }, 96) : '<span class="hint" style="text-align:center;display:block">Pick a shape</span>'}</span>
+              <input type="range" class="light" id="light" min="6" max="94" value="${ui.hsl.l}" aria-label="Dark to light">
+              <div class="legend" style="display:flex;justify-content:space-between;width:100%;font-size:11px;font-weight:600"><span>DARK</span><span>LIGHT</span></div>
+            </div>
+          </div>
+        </div>
+        <button class="dark full" style="margin-top:12px" id="send" ${ui.sel ? '' : 'disabled'}>${ui.sel ? 'Send this insignia' : 'Pick a shape'}</button>`
+        : spectrum && hand ? `
         <div class="card"><div class="spec big"><div class="ends"><span>${esc(hand.left)}</span><span>${esc(hand.right)}</span></div>
           <div class="track">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="n ${ui.sel === n ? 'on' : ''}" data-notch="${n}" aria-label="Position ${n} of 7"></button>`).join('')}</div>
           <div class="legend"><span>‹ very</span><span>neither</span><span>very ›</span></div></div></div>
@@ -543,15 +584,49 @@ function renderThread() {
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
   const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; api('redeal', { to: id }); };
   $app.querySelectorAll('[data-notch]').forEach(b => b.onclick = () => { ui.sel = Number(b.dataset.notch); render(); });
+  $app.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { ui.sel = b.dataset.shape; render(); });
+  if (insignia) bindColourPicker();
   const sb = document.getElementById('send'); if (sb) sb.onclick = async () => {
     if (!ui.sel) return; const v = ui.sel; ui.sel = null;
-    await api('send', spectrum ? { to: id, value: v } : { to: id, word: v });
+    await api('send', spectrum ? { to: id, value: v } : insignia ? { to: id, shape: v, color: hslHex(ui.hsl.h, ui.hsl.s, ui.hsl.l) } : { to: id, word: v });
   };
   const lb = document.getElementById('lock'); if (lb) lb.onclick = () => {
     if (locked) return api('lock', { target: null });
     if (ui.lockConfirm !== id) { ui.lockConfirm = id; return render(); }
     ui.lockConfirm = null; api('lock', { target: id });
   };
+}
+
+// Colour wheel: angle = hue, distance from the centre = how vivid. The slider sets dark to light.
+function paintColourPicker() {
+  const { h, s, l } = ui.hsl; const col = hslHex(h, s, l);
+  const wheel = document.getElementById('wheel'); if (!wheel) return;
+  const stops = Array.from({ length: 13 }, (_, i) => `hsl(${i * 30} 100% ${l}%)`).join(', ');
+  wheel.style.background = `radial-gradient(circle closest-side, hsl(0 0% ${l}%) 0%, hsl(0 0% ${l}% / 0) 100%), conic-gradient(${stops})`;
+  const R = wheel.clientWidth / 2, a = h * Math.PI / 180, d = (s / 100) * (R - 6);
+  const dot = document.getElementById('wheeldot');
+  dot.style.left = `${R + d * Math.sin(a)}px`; dot.style.top = `${R - d * Math.cos(a)}px`; dot.style.background = col;
+  const light = document.getElementById('light');
+  if (light) light.style.background = `linear-gradient(90deg, ${hslHex(h, s, 6)}, ${hslHex(h, s, 50)}, ${hslHex(h, s, 94)})`;
+  $app.querySelectorAll('.shapegrid svg, #preview svg').forEach(svg => { svg.style.color = col; });
+}
+function bindColourPicker() {
+  const wheel = document.getElementById('wheel'); if (!wheel) return;
+  paintColourPicker();
+  const pick = e => {
+    const r = wheel.getBoundingClientRect(); const R = r.width / 2;
+    const dx = e.clientX - r.left - R, dy = e.clientY - r.top - R;
+    ui.hsl.h = Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360);
+    ui.hsl.s = Math.round(Math.min(1, Math.hypot(dx, dy) / (R - 6)) * 100);
+    paintColourPicker();
+  };
+  wheel.onpointerdown = e => { ui.dragging = true; wheel.setPointerCapture(e.pointerId); pick(e); };
+  wheel.onpointermove = e => { if (ui.dragging) pick(e); };
+  wheel.onpointerup = wheel.onpointercancel = () => { ui.dragging = false; if (ui.pendingRender) { ui.pendingRender = false; render(); } };
+  const light = document.getElementById('light');
+  light.oninput = () => { ui.hsl.l = Number(light.value); paintColourPicker(); };
+  light.onpointerdown = () => { ui.dragging = true; };
+  light.onpointerup = light.onchange = () => { ui.dragging = false; if (ui.pendingRender) { ui.pendingRender = false; render(); } };
 }
 
 function scoreboard() {
@@ -566,7 +641,7 @@ function replayItems(r) {
   const left = r.type === 'pair' ? r.a : r.victim;
   const items = (r.transcript || []).map(e => {
     const side = e.from === left ? 'l' : 'r';
-    if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
+    if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : e.insignia ? 'ins' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
     if (e.kind === 'answer') return `<div class="bub ${side}"><div class="who">${nameOf(e.from)}</div>${ansLabel(e.answer)}</div>`;
     return `<div class="stamp">${nameOf(e.from)} locks on</div>`;
   });

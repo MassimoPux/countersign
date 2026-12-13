@@ -40,7 +40,7 @@ const MODES = [
   { id: 'codespeak', name: 'Codespeak', ready: true, blurb: 'Send nonsense words. Answer yes if the sound fits your codeword.' },
   { id: 'spectrum', name: 'Spectrum', ready: true, blurb: 'Place a marker between two opposites. Answer by how well it fits your codeword.' },
   { id: 'frequency', name: 'Frequency', ready: false, blurb: 'Coming soon' },
-  { id: 'insignia', name: 'Insignia', ready: false, blurb: 'Coming soon' },
+  { id: 'insignia', name: 'Insignia', ready: true, blurb: 'Send a shape in any colour. Answer by how well it fits your codeword.' },
 ];
 const READY_MODES = MODES.filter(m => m.ready).map(m => m.id);
 
@@ -58,6 +58,22 @@ function dealSpectrum(not) {
   const pool = SPECTRUMS.filter(x => !not || !((x.left === not.left && x.right === not.right) || (x.left === not.right && x.right === not.left)));
   const sp = pick(pool.length ? pool : SPECTRUMS);
   return Math.random() < 0.5 ? { left: sp.left, right: sp.right } : { left: sp.right, right: sp.left };
+}
+
+// ---------- Insignia: shapes ----------
+// From public/shapes.json (the phone draws them from the same file). Half regular, half abstract.
+const SHAPES = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'shapes.json'), 'utf8'));
+const SHAPE_IDS = new Set(SHAPES.map(s => s.id));
+// A hand of 6: 3 regular + 3 abstract, avoiding the shapes just shown where possible.
+function dealShapes(not) {
+  const avoid = new Set(not || []);
+  const take = (group, n) => {
+    const all = SHAPES.filter(s => s.group === group);
+    const fresh = shuffle(all.filter(s => !avoid.has(s.id)));
+    const rest = shuffle(all.filter(s => avoid.has(s.id)));
+    return fresh.concat(rest).slice(0, n).map(s => s.id);
+  };
+  return shuffle([...take('regular', 3), ...take('abstract', 3)]);
 }
 
 const GIBBERISH = [...new Set(fs.readFileSync(path.join(__dirname, 'gibberish.txt'), 'utf8')
@@ -165,7 +181,7 @@ function transcript(room, a, b) {
   const rs = room.rs; const ev = [];
   for (const m of rs.messages) {
     if (!((m.from === a && m.to === b) || (m.from === b && m.to === a))) continue;
-    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, t: m.t });
+    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, t: m.t });
     if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
   }
   ev.push({ kind: 'lock', from: a, t: rs.lockAt[a] || Date.now() });
@@ -200,6 +216,7 @@ function resolveContact(room, a, b) {
 function freshHand(room, previous) {
   const rs = room.rs;
   if (rs.mode === 'spectrum') return dealSpectrum(previous);
+  if (rs.mode === 'insignia') return dealShapes(previous);
   if (!previous) return dealHand(rs.roundWords);
   let hand = dealHand(rs.roundWords.concat(previous)); // avoid the words just shown where the list is big enough
   if (hand.length < HAND_SIZE) hand = dealHand(rs.roundWords);
@@ -369,6 +386,10 @@ function handle(body) {
         const v = Number(body.value);
         if (!Number.isInteger(v) || v < 1 || v > SPECTRUM_STEPS) throw err('Place the marker on the spectrum.');
         rs.messages.push({ id: uid(), from: pid, to, text: null, spectrum: { left: hand.left, right: hand.right, value: v }, answer: null, t: Date.now() });
+      } else if (rs.mode === 'insignia') {
+        if (!hand.includes(body.shape) || !SHAPE_IDS.has(body.shape)) throw err('Pick a shape from your hand.');
+        if (!/^#[0-9a-f]{6}$/i.test(String(body.color || ''))) throw err('Pick a colour.');
+        rs.messages.push({ id: uid(), from: pid, to, text: null, insignia: { shape: body.shape, color: body.color.toLowerCase() }, answer: null, t: Date.now() });
       } else {
         if (!hand.includes(body.word)) throw err('Pick a word from your hand.');
         rs.messages.push({ id: uid(), from: pid, to, text: body.word, answer: null, t: Date.now() });
