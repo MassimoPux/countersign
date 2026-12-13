@@ -165,6 +165,24 @@
   .light::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 30px; background: var(--bg); border: 3px solid var(--ink); }
   .light::-moz-range-thumb { width: 14px; height: 26px; background: var(--bg); border: 3px solid var(--ink); border-radius: 0; }
   .bub.ins { min-width: 0; }
+  /* Frequency */
+  .freq { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+  .freq .play { flex: none; width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: var(--red); color: var(--bg); font-size: 15px; letter-spacing: 0; display: flex; align-items: center; justify-content: center; }
+  .freq .play svg { width: 16px; height: 16px; margin-left: 2px; }
+  .freq .tile { flex: 1; min-width: 0; border: 2px solid currentColor; padding: 6px 4px; font: 400 13px var(--display); letter-spacing: 1px; text-transform: uppercase; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .12s, color .12s; }
+  .freq .tile.now { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .freq.big .play { width: 50px; height: 50px; }
+  .freq.big .tile { font-size: 15px; padding: 9px 4px; }
+  .bub.frq { min-width: 250px; }
+  .bub.r .freq { flex-direction: row-reverse; }
+  .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .slot { position: relative; height: 50px; min-height: 0; border: 2px dashed var(--muted); color: var(--muted); display: flex; align-items: center; justify-content: center; font: 400 20px var(--display); padding: 0 4px; }
+  button.slot { border: 2px solid var(--ink); background: var(--ink); color: var(--bg); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; overflow: hidden; }
+  button.slot .x { position: absolute; top: 0; right: 4px; font: 600 13px var(--body); color: var(--redsoft); }
+  .soundgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .soundgrid button { min-height: 66px; padding: 6px 4px; border: 2px solid var(--ink); background: #fbf6ea; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 400 15px/1.05 var(--display); letter-spacing: 1px; text-transform: uppercase; }
+  .soundgrid button svg { width: 30px; height: 12px; }
+  .soundgrid button.now { background: var(--red); border-color: var(--red); color: var(--bg); }
   /* "Someone locked onto you" banner */
   .lockban { position: fixed; left: 0; right: 0; top: 0; z-index: 8; background: var(--red); color: var(--bg); padding: calc(16px + env(safe-area-inset-top)) 20px 16px; border-bottom: 6px solid var(--ink); box-shadow: 0 10px 0 rgba(20, 18, 16, .18); }
   .lockban .in { max-width: 480px; margin: 0 auto; position: relative; }
@@ -244,7 +262,7 @@ let S = null;            // the view being shown (yours, or a bot's in debug mod
 let RAW = null;          // your own latest state from the server
 let session = load();    // {code, pid, name}
 let es = null;
-const ui = { thread: null, sel: null, lockConfirm: null, homeErr: '', actAs: null };
+const ui = { thread: null, sel: null, freq: [], lockConfirm: null, homeErr: '', actAs: null };
 
 function load() { try { return JSON.parse(localStorage.getItem('countersign') || 'null'); } catch (e) { return null; } }
 function save() { try { session ? localStorage.setItem('countersign', JSON.stringify(session)) : localStorage.removeItem('countersign'); } catch (e) {} }
@@ -301,8 +319,100 @@ function hslHex(h, s, l) {
   const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, '0');
   return `#${f(0)}${f(8)}${f(4)}`;
 }
+// Frequency sounds come from sounds.json; each plays from /sounds/<id>.mp3
+let SOUNDS = {};
+fetch('/sounds.json').then(r => r.json()).then(list => { SOUNDS = Object.fromEntries(list.map(x => [x.id, x])); if (S) render(); }).catch(() => {});
+const soundLabel = id => esc(SOUNDS[id] ? SOUNDS[id].label : id);
+const PLAY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 L14 8 L3 15 Z" fill="currentColor"/></svg>';
+const WAVE_SVG = '<svg viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6h2M5 3v6M9 1v10M13 4v4M17 2v8M21 0v12M25 3v6M29 6h-2" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+// A frequency signal: a play button and its three sounds. key identifies it so playback can light up the right tiles.
+const freqKey = m => m.id || `${m.from}-${m.t}`;
+const freqHTML = (ids, key, big) => `<div class="freq ${big ? 'big' : ''}" data-fkey="${esc(key)}"><button class="play" data-play="${ids.map(esc).join(',')}" data-key="${esc(key)}" aria-label="Play the three sounds">${PLAY_SVG}</button>${ids.map(id => `<span class="tile">${soundLabel(id)}</span>`).join('')}</div>`;
 // Shows any signal, whichever mode it came from
-const sigHTML = (m, big) => m.insignia ? insigHTML(m.insignia, big ? 72 : 56) : m.spectrum ? specBar(m.spectrum) : `<div class="word"${big ? ' style="font-size:24px"' : ''}>${esc(m.text)}</div>`;
+const sigHTML = (m, big) => m.frequency ? freqHTML(m.frequency, freqKey(m), big) : m.insignia ? insigHTML(m.insignia, big ? 72 : 56) : m.spectrum ? specBar(m.spectrum) : `<div class="word"${big ? ' style="font-size:24px"' : ''}>${esc(m.text)}</div>`;
+
+// ---------- Sound playback ----------
+// Web Audio: each sound is fetched once, decoded and kept in memory. One sound at a time:
+// starting a new sound or sequence stops whatever was playing.
+let actx = null; const buffers = {};
+function audioCtx() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    actx = new AC();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iPhone: play even with the silent switch on
+  }
+  if (actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+// Phones only allow sound after a tap, so wake the audio on the first one
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => audioCtx(), { capture: true, passive: true }));
+function loadSound(id) {
+  if (!buffers[id]) buffers[id] = fetch(`/sounds/${id}.mp3`).then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, bad) => audioCtx().decodeAudioData(b, ok, bad)))
+    .catch(e => { delete buffers[id]; throw e; });
+  return buffers[id];
+}
+const player = { token: 0, key: null, step: -1, src: null };
+function stopSounds() {
+  player.token++; player.key = null; player.step = -1;
+  if (player.src) { try { player.src.onended = null; player.src.stop(); } catch (e) {} player.src = null; }
+  markPlaying();
+}
+// Lights up the tile of the sound now playing (survives re-renders)
+function markPlaying() {
+  document.querySelectorAll('.freq .tile.now').forEach(t => t.classList.remove('now'));
+  if (!player.key) return;
+  document.querySelectorAll(`.freq[data-fkey="${CSS.escape(player.key)}"]`).forEach(f => { const t = f.querySelectorAll('.tile')[player.step]; if (t) t.classList.add('now'); });
+}
+async function playClip(id, tok) {
+  const ctx = audioCtx(); if (!ctx) return;
+  let buf; try { buf = await loadSound(id); } catch (e) { return; }
+  if (tok !== player.token) return;
+  return new Promise(done => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+    let over = false; const finish = () => { if (over) return; over = true; done(); };
+    src.onended = finish; player.src = src;
+    try { src.start(); } catch (e) { finish(); }
+    setTimeout(finish, buf.duration * 1000 + 400); // never get stuck (e.g. audio still locked)
+  });
+}
+function playOne(id) { stopSounds(); playClip(id, player.token); }
+async function playSeq(ids, key) {
+  stopSounds(); const tok = player.token;
+  ids.forEach(id => loadSound(id).catch(() => {})); // start fetching all three at once
+  for (let i = 0; i < ids.length; i++) {
+    if (tok !== player.token) return;
+    player.key = key; player.step = i; markPlaying();
+    await playClip(ids[i], tok);
+    if (tok !== player.token) return;
+    await new Promise(r => setTimeout(r, 220));
+  }
+  if (tok === player.token) { player.key = null; player.step = -1; player.src = null; markPlaying(); }
+}
+// Fetch a hand's sounds ahead of time so they play instantly when tapped
+function preloadSounds(ids) { if (audioCtx()) ids.forEach(id => loadSound(id).catch(() => {})); }
+// How long a sequence takes to play, in ms
+const seqLength = ids => ids.reduce((t, id) => t + ((SOUNDS[id] && SOUNDS[id].dur) || 1.5) * 1000 + 220, 0);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-play]'); if (!b) return;
+  e.stopPropagation();
+  if (player.key === b.dataset.key) return stopSounds(); // tap again to stop
+  playSeq(b.dataset.play.split(','), b.dataset.key);
+});
+// New incoming frequencies play once by themselves (the phone may block this until you've tapped something)
+function autoPlayIncoming(msgs) {
+  ui.heard = ui.heard || new Set();
+  const fresh = msgs.filter(m => m.frequency && !ui.heard.has(m.id));
+  fresh.forEach(m => ui.heard.add(m.id));
+  if (fresh.length && !player.key) { const m = fresh[fresh.length - 1]; playSeq(m.frequency, freqKey(m)); }
+}
+// A frequency bubble in a replay: play it and give it time to finish before the next item
+function replayDelay(item) {
+  const m = /data-play="([^"]+)" data-key="([^"]+)"/.exec(item);
+  if (!m) return 0;
+  const ids = m[1].split(','); playSeq(ids, m[2].replace(/&amp;/g, '&'));
+  return seqLength(ids);
+}
 const ansLabel = a => `<span class="ans a${a}">${ANSWERS[a] || ''}</span>`;
 // Five answer buttons, worst to best: three on the first row, two on the second
 const ansButtons = id => `<div class="ansgrid">${[1, 2, 3, 4, 5].map(a => `<button class="small a${a}" data-ans="${a}" data-id="${id}">${ANSWERS[a]}</button>`).join('')}</div>`;
@@ -312,6 +422,7 @@ const miniBars = list => `<span class="bars5" aria-label="Answers">${list.slice(
 // ---------- Render ----------
 function render() {
   if (ui.dragging) { ui.pendingRender = true; return; } // don't redraw under a finger on the colour wheel
+  queueMicrotask(markPlaying);
   if (S && S.phase !== 'roundEnd') { clearTimeout(replayTimer); clearTimeout(peekTimer); }
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
@@ -457,7 +568,7 @@ function identityCard(g) {
     <div class="dossier">
       <div class="label">Your codeword · ${esc(g.category)}</div>
       <div class="big">${esc(g.word)}</div>
-      <div class="desc">One other agent holds this word. ${g.mode === 'spectrum' ? 'Judge every marker by how well it fits.' : g.mode === 'insignia' ? 'Judge every insignia by how well it fits.' : 'Judge every signal by its sound.'}</div>
+      <div class="desc">One other agent holds this word. ${g.mode === 'spectrum' ? 'Judge every marker by how well it fits.' : g.mode === 'insignia' ? 'Judge every insignia by how well it fits.' : g.mode === 'frequency' ? 'Listen to every frequency and judge how well it fits.' : 'Judge every signal by its sound.'}</div>
     </div>`;
 }
 
@@ -523,7 +634,8 @@ function renderRound() {
     ${g.feed.length ? `<h2>Field reports</h2><div class="card feed">${g.feed.slice().reverse().map(f => `<div>${esc(f)}</div>`).join('')}</div>` : ''}
     ${isHost() ? `<button class="danger full" style="margin-top:22px" id="endround">End round (no winner)</button>` : ''}
   `;
-  $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
+  if (g.mode === 'frequency' && !g.knocked) autoPlayIncoming(incoming);
+  $app.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { ui.thread = el.dataset.open; ui.sel = null; ui.freq = []; ui.lockConfirm = null; render(); window.scrollTo(0, 0); });
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
   const ul = document.getElementById('unlock'); if (ul) ul.onclick = () => api('lock', { target: null });
   bindDebugBar();
@@ -537,10 +649,12 @@ function renderThread() {
   if (!p) { ui.thread = null; return render(); }
   const msgs = g.messages.filter(m => (m.from === me && m.to === id) || (m.from === id && m.to === me)).sort((a, b) => a.t - b.t);
   const pendingOut = msgs.some(m => m.from === me && !m.answer);
-  const spectrum = g.mode === 'spectrum'; const insignia = g.mode === 'insignia';
+  const spectrum = g.mode === 'spectrum'; const insignia = g.mode === 'insignia'; const frequency = g.mode === 'frequency';
+  const FL = S.freqLength || 3;
   if (insignia && !ui.hsl) ui.hsl = { h: Math.floor(Math.random() * 360), s: 70, l: 50 }; // a random starting colour
   const col = ui.hsl ? hslHex(ui.hsl.h, ui.hsl.s, ui.hsl.l) : '#141210';
   const hand = g.hands[id] || (spectrum ? null : []);
+  if (frequency) ui.freq = (ui.freq || []).filter(x => (hand || []).includes(x)).slice(0, FL); // drop picks that left the hand
   const canAct = !g.knocked && !p.knocked;
   const locked = g.myLock === id;
   const theyLocked = g.incomingLocks.includes(id);
@@ -561,9 +675,21 @@ function renderThread() {
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
-      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" style="margin-top:12px">↻ New ${spectrum ? 'spectrum' : insignia ? 'shapes' : 'words'}</button>`}</div>
+      <div class="row" style="justify-content:space-between"><h2>Send a signal</h2>${pendingOut ? '' : `<button class="small" id="redeal" style="margin-top:12px">↻ New ${spectrum ? 'spectrum' : insignia ? 'shapes' : frequency ? 'sounds' : 'words'}</button>`}</div>
       ${pendingOut ? `<div class="card muted">Wait for ${esc(p.name)} to answer your last signal.</div>` : `
-        ${insignia && hand ? `
+        ${frequency && hand ? `
+        <div class="card">
+          <div class="slots">${Array.from({ length: FL }, (_, i) => ui.freq[i]
+            ? `<button class="slot" data-slot="${i}" aria-label="Remove ${soundLabel(ui.freq[i])}">${soundLabel(ui.freq[i])}<span class="x">×</span></button>`
+            : `<div class="slot">${i + 1}</div>`).join('')}</div>
+          <div class="soundgrid">${hand.map(sid => `<button data-sound="${esc(sid)}">${WAVE_SVG}<span>${soundLabel(sid)}</span></button>`).join('')}</div>
+          <p class="hint" style="margin:10px 0 0">Tap a sound to hear it and add it. Tap a slot to take it out.</p>
+        </div>
+        <div class="row" style="margin-top:12px;gap:8px">
+          <button class="full" id="playmine" style="flex:1" ${ui.freq.length ? '' : 'disabled'}>▶ Play</button>
+          <button class="dark full" style="flex:2" id="send" ${ui.freq.length === FL ? '' : 'disabled'}>${ui.freq.length === FL ? 'Send this frequency' : `Pick ${FL - ui.freq.length} more sound${FL - ui.freq.length === 1 ? '' : 's'}`}</button>
+        </div>`
+        : insignia && hand ? `
         <div class="card">
           <div class="shapegrid">${hand.map(sh => `<button class="${ui.sel === sh ? 'on' : ''}" data-shape="${esc(sh)}" aria-label="${esc(SHAPES[sh] ? SHAPES[sh].name : sh)}">${shapeSVG(sh, col)}</button>`).join('')}</div>
           <div class="picker">
@@ -592,14 +718,23 @@ function renderThread() {
     ` : ''}
   `;
   bindDebugBar();
-  document.getElementById('back').onclick = () => { ui.thread = null; render(); };
+  document.getElementById('back').onclick = () => { ui.thread = null; ui.freq = []; render(); };
   $app.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
   $app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.sel = b.dataset.w; render(); });
-  const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; api('redeal', { to: id }); };
+  const rd = document.getElementById('redeal'); if (rd) rd.onclick = () => { ui.sel = null; ui.freq = []; api('redeal', { to: id }); };
+  $app.querySelectorAll('[data-sound]').forEach(b => b.onclick = () => {
+    playOne(b.dataset.sound);
+    if (ui.freq.length < FL) { ui.freq.push(b.dataset.sound); render(); }
+  });
+  $app.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { ui.freq.splice(Number(b.dataset.slot), 1); render(); });
+  const pm = document.getElementById('playmine'); if (pm) pm.onclick = () => playSeq(ui.freq.slice(), 'mine');
+  if (frequency && canAct) autoPlayIncoming(msgs.filter(m => m.from === id && !m.answer));
+  if (frequency && hand) preloadSounds(hand);
   $app.querySelectorAll('[data-notch]').forEach(b => b.onclick = () => { ui.sel = Number(b.dataset.notch); render(); });
   $app.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { ui.sel = b.dataset.shape; render(); });
   if (insignia) bindColourPicker();
   const sb = document.getElementById('send'); if (sb) sb.onclick = async () => {
+    if (frequency) { if (ui.freq.length !== FL) return; const seq = ui.freq.slice(); ui.freq = []; stopSounds(); return api('send', { to: id, sounds: seq }); }
     if (!ui.sel) return; const v = ui.sel; ui.sel = null;
     await api('send', spectrum ? { to: id, value: v } : insignia ? { to: id, shape: v, color: hslHex(ui.hsl.h, ui.hsl.s, ui.hsl.l) } : { to: id, word: v });
   };
@@ -669,7 +804,7 @@ function lockBanner() {
     </div></div>`);
   b.animate = false;
   document.getElementById('lbx').onclick = () => { ui.lockBan = null; render(); };
-  const lo = document.getElementById('lbo'); if (lo) lo.onclick = () => { ui.lockBan = null; ui.thread = b.from; ui.sel = null; ui.lockConfirm = null; render(); window.scrollTo(0, 0); };
+  const lo = document.getElementById('lbo'); if (lo) lo.onclick = () => { ui.lockBan = null; ui.thread = b.from; ui.sel = null; ui.freq = []; ui.lockConfirm = null; render(); window.scrollTo(0, 0); };
   const ll = document.getElementById('lbl'); if (ll) ll.onclick = () => {
     if (!b.confirm) { b.confirm = true; return render(); }
     ui.lockBan = null; api('lock', { target: b.from });
@@ -687,7 +822,7 @@ let replayTimer = null;
 function eventItems(events, left) {
   return events.map(e => {
     const side = e.from === left ? 'l' : 'r';
-    if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : e.insignia ? 'ins' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
+    if (e.kind === 'signal') return `<div class="bub sig ${side} ${e.spectrum ? 'spc' : e.insignia ? 'ins' : e.frequency ? 'frq' : ''}"><div class="who">${nameOf(e.from)}</div>${sigHTML(e)}</div>`;
     if (e.kind === 'answer') return `<div class="bub ${side}"><div class="who">${nameOf(e.from)}</div>${ansLabel(e.answer)}</div>`;
     return `<div class="stamp">${nameOf(e.from)} locks on</div>`;
   });
@@ -705,7 +840,7 @@ function convoItems(x, y) {
   const ev = [];
   for (const m of g.allMessages || []) {
     if (!((m.from === x && m.to === y) || (m.from === y && m.to === x))) continue;
-    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, t: m.t });
+    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, frequency: m.frequency, t: m.t });
     if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
   }
   const burned = (g.contacts || []).find(c => [c.a, c.b].includes(x) && [c.a, c.b].includes(y));
@@ -723,9 +858,11 @@ function runPeek(items) {
     const box = document.getElementById('peek'); if (!box) return;
     box.insertAdjacentHTML('beforeend', items[ui.peek.shown].replace('class="', 'class="pop '));
     const el = box.lastElementChild; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const wait = replayDelay(items[ui.peek.shown]);
     ui.peek.shown++;
+    ui.peek.wait = wait;
     runPeek(items);
-  }, ui.peek.shown === 0 ? 300 : 700);
+  }, ui.peek.shown === 0 ? 300 : 700 + (ui.peek.wait || 0));
 }
 // "Other conversations": pick an agent, then one of their conversations, and watch it privately.
 function peekSection() {
@@ -755,10 +892,11 @@ function runReplay(items) {
     const box2 = document.getElementById('replay'); if (!box2) return;
     box2.insertAdjacentHTML('beforeend', items[ui.replay.shown].replace('class="', 'class="pop '));
     const el = box2.lastElementChild; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    ui.replay.wait = replayDelay(items[ui.replay.shown]); // a frequency plays before the next message appears
     ui.replay.shown++;
     if (ui.replay.shown >= items.length) return render(); // finished: reveal "Other conversations"
     runReplay(items);
-  }, ui.replay.shown === 0 ? 500 : 900);
+  }, ui.replay.shown === 0 ? 500 : 900 + (ui.replay.wait || 0));
 }
 function renderRoundEnd() {
   const g = S.game; const r = g.result || { type: 'none' };
@@ -790,11 +928,11 @@ function renderRoundEnd() {
   bindDebugBar();
   if (items.length) {
     const sk = document.getElementById('skip');
-    if (sk) sk.onclick = () => { ui.replay.shown = items.length; render(); };
+    if (sk) sk.onclick = () => { ui.replay.shown = items.length; stopSounds(); render(); };
     runReplay(items);
   }
-  $app.querySelectorAll('[data-peek-agent]').forEach(b => b.onclick = () => { const a = b.dataset.peekAgent; ui.peek = { ...ui.peek, agent: ui.peek.agent === a ? null : a, other: null, shown: 0 }; render(); });
-  $app.querySelectorAll('[data-peek-other]').forEach(b => b.onclick = () => { const o = b.dataset.peekOther; ui.peek = { ...ui.peek, other: ui.peek.other === o ? null : o, shown: 0 }; render(); });
+  $app.querySelectorAll('[data-peek-agent]').forEach(b => b.onclick = () => { const a = b.dataset.peekAgent; ui.peek = { ...ui.peek, agent: ui.peek.agent === a ? null : a, other: null, shown: 0, wait: 0 }; stopSounds(); render(); });
+  $app.querySelectorAll('[data-peek-other]').forEach(b => b.onclick = () => { const o = b.dataset.peekOther; ui.peek = { ...ui.peek, other: ui.peek.other === o ? null : o, shown: 0, wait: 0 }; stopSounds(); render(); });
   if (ui.peek.agent && ui.peek.other) runPeek(convoItems(ui.peek.agent, ui.peek.other));
   const nb = document.getElementById('next'); if (nb) nb.onclick = () => api('next');
 }

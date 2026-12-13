@@ -14,7 +14,7 @@ A secret agent party game for 4–15 players on their phones. Every agent is sec
 - Round reveal, scoreboard and final results
 - **Spectrum** mode: you're dealt a random pair of opposites (like Hot ⟷ Cold) and place a marker on a 7-notch scale; the other agent rates how well it fits their codeword. "New spectrum" deals another pair.
 - **Insignia** mode: you're dealt 6 shapes (3 regular, 3 abstract), pick one and colour it with a colour wheel and a dark-to-light slider; the other agent rates how well it fits their codeword. "New shapes" deals another 6.
-- Frequency appears in the lobby as "soon"
+- **Frequency** mode: you're dealt 6 sounds (each from a different group: voices, crowds, body noises, animals, cartoon, music, booms, everyday), tap them to hear them, and line up 3 to play one after another. The other agent hears your three sounds and rates how well they fit their codeword. "New sounds" deals another 6. A new incoming frequency plays by itself once; ▶ plays it again. Frequencies also play during the contact replay.
 
 ## Debug mode (testing with bots)
 
@@ -60,5 +60,6 @@ Games live in the server's memory, so a restart or redeploy ends any games in pr
 - `public/sw.js`: saves the app on the phone and handles the wake-up screen
 - `public/manifest.webmanifest`: app name, colours and icons for the home screen
 - `spectrums.txt`: Spectrum mode's pairs of opposites, one per line as `Left | Right`. Edit this to add more.
+- `public/sounds.json` and `public/sounds/`: Frequency's 82 sounds (id, label, group, length in seconds) and the MP3s. All CC0; where each one came from is in `SOUNDS.md`.
 - `public/shapes.json`: Insignia's shapes (id, name, regular or abstract, and the SVG drawing on a 100×100 grid using `currentColor`).
 - `words.csv`: codewords with their categories and Rogue hints. Each word has several hints separated by `;`, and one is picked at random each round. Try to reuse hints across words, so that no hint points to just one codeword.

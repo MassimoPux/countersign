@@ -39,7 +39,7 @@ const CATEGORIES = [...new Set(WORDS.map(w => w.category))];
 const MODES = [
   { id: 'codespeak', name: 'Codespeak', ready: true, blurb: 'Send nonsense words. Answer yes if the sound fits your codeword.' },
   { id: 'spectrum', name: 'Spectrum', ready: true, blurb: 'Place a marker between two opposites. Answer by how well it fits your codeword.' },
-  { id: 'frequency', name: 'Frequency', ready: false, blurb: 'Coming soon' },
+  { id: 'frequency', name: 'Frequency', ready: true, blurb: 'Send three sounds in a row. Answer by how well they fit your codeword.' },
   { id: 'insignia', name: 'Insignia', ready: true, blurb: 'Send a shape in any colour. Answer by how well it fits your codeword.' },
 ];
 const READY_MODES = MODES.filter(m => m.ready).map(m => m.id);
@@ -74,6 +74,27 @@ function dealShapes(not) {
     return fresh.concat(rest).slice(0, n).map(s => s.id);
   };
   return shuffle([...take('regular', 3), ...take('abstract', 3)]);
+}
+
+// ---------- Frequency: sounds ----------
+// From public/sounds.json (the phone plays them from public/sounds/). Credits are in SOUNDS.md.
+const SOUNDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'sounds.json'), 'utf8'));
+const SOUND_IDS = new Set(SOUNDS.map(s => s.id));
+const FREQ_LENGTH = 3; // sounds per signal, played one after another
+// A hand of 6 sounds, each from a different group where possible (voices, crowds, animals, music…),
+// avoiding the sounds just shown.
+function dealSounds(not) {
+  const avoid = new Set(not || []);
+  const groups = shuffle([...new Set(SOUNDS.map(s => s.group))]);
+  const hand = [];
+  for (const g of groups) {
+    if (hand.length >= HAND_SIZE) break;
+    const fresh = SOUNDS.filter(s => s.group === g && !avoid.has(s.id));
+    if (fresh.length) hand.push(pick(fresh).id);
+  }
+  const rest = shuffle(SOUNDS.filter(s => !hand.includes(s.id) && !avoid.has(s.id)));
+  while (hand.length < HAND_SIZE && rest.length) hand.push(rest.pop().id);
+  return shuffle(hand);
 }
 
 const GIBBERISH = [...new Set(fs.readFileSync(path.join(__dirname, 'gibberish.txt'), 'utf8')
@@ -181,7 +202,7 @@ function transcript(room, a, b) {
   const rs = room.rs; const ev = [];
   for (const m of rs.messages) {
     if (!((m.from === a && m.to === b) || (m.from === b && m.to === a))) continue;
-    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, t: m.t });
+    ev.push({ kind: 'signal', from: m.from, text: m.text, spectrum: m.spectrum, insignia: m.insignia, frequency: m.frequency, t: m.t });
     if (m.answer) ev.push({ kind: 'answer', from: m.to, answer: m.answer, t: m.answeredAt || m.t });
   }
   ev.push({ kind: 'lock', from: a, t: rs.lockAt[a] || Date.now() });
@@ -213,11 +234,12 @@ function resolveContact(room, a, b) {
 
 // ---------- Personal view sent to each player ----------
 // What an agent can send to another agent right now:
-// Codespeak: a hand of nonsense words. Spectrum: one pair of opposites.
+// Codespeak: a hand of nonsense words. Spectrum: one pair of opposites. Insignia: 6 shapes. Frequency: 6 sounds.
 function freshHand(room, previous) {
   const rs = room.rs;
   if (rs.mode === 'spectrum') return dealSpectrum(previous);
   if (rs.mode === 'insignia') return dealShapes(previous);
+  if (rs.mode === 'frequency') return dealSounds(previous);
   if (!previous) return dealHand(rs.roundWords);
   let hand = dealHand(rs.roundWords.concat(previous)); // avoid the words just shown where the list is big enough
   if (hand.length < HAND_SIZE) hand = dealHand(rs.roundWords);
@@ -232,7 +254,7 @@ function view(room, pid, inner) {
   const v = {
     code: room.code, me: pid, hostId: room.hostId, phase: room.phase,
     settings: room.settings, categories: CATEGORIES, modes: MODES,
-    minPlayers: room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS, maxPlayers: MAX_PLAYERS, spectrumSteps: SPECTRUM_STEPS,
+    minPlayers: room.settings.debug ? DEBUG_MIN_PLAYERS : MIN_PLAYERS, maxPlayers: MAX_PLAYERS, spectrumSteps: SPECTRUM_STEPS, freqLength: FREQ_LENGTH,
     round: room.round,
     players: [...room.players.values()].map(p => ({
       id: p.id, name: p.name, score: p.score, connected: p.bot ? true : p.connected, bot: !!p.bot,
@@ -268,7 +290,7 @@ function view(room, pid, inner) {
       g.result = rs.result;
       g.reveal = { pairs: rs.pairs, rogueId: rs.rogueId };
       // Once the round is over, every conversation is open for anyone to look through privately.
-      g.allMessages = rs.messages.map(m => ({ from: m.from, to: m.to, text: m.text, spectrum: m.spectrum, insignia: m.insignia, answer: m.answer, t: m.t, answeredAt: m.answeredAt }));
+      g.allMessages = rs.messages.map(m => ({ from: m.from, to: m.to, text: m.text, spectrum: m.spectrum, insignia: m.insignia, frequency: m.frequency, answer: m.answer, t: m.t, answeredAt: m.answeredAt }));
       g.contacts = rs.contacts;
       g.isLastRound = room.round >= room.settings.rounds;
     }
@@ -394,6 +416,10 @@ function handle(body) {
         if (!hand.includes(body.shape) || !SHAPE_IDS.has(body.shape)) throw err('Pick a shape from your hand.');
         if (!/^#[0-9a-f]{6}$/i.test(String(body.color || ''))) throw err('Pick a colour.');
         rs.messages.push({ id: uid(), from: pid, to, text: null, insignia: { shape: body.shape, color: body.color.toLowerCase() }, answer: null, t: Date.now() });
+      } else if (rs.mode === 'frequency') {
+        const seq = Array.isArray(body.sounds) ? body.sounds.map(String) : [];
+        if (seq.length !== FREQ_LENGTH || !seq.every(x => hand.includes(x) && SOUND_IDS.has(x))) throw err(`Pick ${FREQ_LENGTH} sounds from your hand.`);
+        rs.messages.push({ id: uid(), from: pid, to, text: null, frequency: seq, answer: null, t: Date.now() });
       } else {
         if (!hand.includes(body.word)) throw err('Pick a word from your hand.');
         rs.messages.push({ id: uid(), from: pid, to, text: body.word, answer: null, t: Date.now() });
@@ -454,7 +480,7 @@ function handle(body) {
 }
 
 // ---------- HTTP ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   // Marks responses as coming from the real game server (the app uses this to tell
