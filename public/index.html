@@ -196,6 +196,18 @@
   .lockban.drop { animation: drop .45s cubic-bezier(.2, 1.4, .5, 1) both; }
   @keyframes drop { from { transform: translateY(-110%); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .lockban.drop { animation: none; } }
+  /* Incoming-signal dock: fixed at the bottom so arriving signals never push the page around */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--bg); border-top: 5px solid var(--ink); box-shadow: 0 -8px 0 rgba(20, 18, 16, .12); padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); }
+  .dock .in { max-width: 480px; margin: 0 auto; }
+  .dock .hd { display: flex; align-items: center; gap: 8px; font: 400 13px var(--display); letter-spacing: 3px; text-transform: uppercase; }
+  .dock .hd .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock .hd button { min-height: 34px; padding: 2px 10px; font-size: 12px; letter-spacing: 2px; }
+  .dock .sig { margin-top: 6px; }
+  .dock.new { animation: rise .3s ease-out both; }
+  @keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
+  /* Freshly appeared buttons ignore taps for a moment, so a tap meant for something else can't land on them */
+  .arming .ansgrid button, .arming .acts button { pointer-events: none; opacity: .45; }
+  @media (prefers-reduced-motion: reduce) { .dock.new { animation: none; } }
   /* Contact replay */
   .replay { border: 3px solid var(--ink); padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
   .bub { max-width: 78%; padding: 8px 12px; border: 2px solid var(--ink); background: var(--bg); }
@@ -426,7 +438,15 @@ function render() {
   if (S && S.phase !== 'roundEnd') { clearTimeout(replayTimer); clearTimeout(peekTimer); }
   if (!S) return renderHome();
   if (S.phase === 'lobby') return renderLobby();
-  if (S.phase === 'round') { ui.thread ? renderThread() : renderRound(); return lockBanner(); }
+  if (S.phase === 'round') {
+    const screen = `round:${S.me}:${ui.thread || ''}`;
+    const anchor = screen === ui.screen ? scrollAnchor() : null; ui.screen = screen;
+    ui.thread ? renderThread() : renderRound();
+    renderDock(); lockBanner();
+    if (anchor) restoreAnchor(anchor);
+    return;
+  }
+  ui.screen = null; $app.style.paddingBottom = '';
   if (S.phase === 'roundEnd') { ui.thread = null; return renderRoundEnd(); }
   if (S.phase === 'gameEnd') return renderGameEnd();
 }
@@ -596,6 +616,53 @@ function debugReveal() {
   return `<details class="card reveal"><summary>DEBUG · SHOW PAIRS</summary><div style="margin-top:8px">${r.pairs.map(p => `<div class="row"><span class="grow">${nameOf(p.a)} &amp; ${nameOf(p.b)}</span><span class="word" style="font-size:14px">${esc(p.word)}</span></div>`).join('')}${r.rogueId ? `<div class="row"><span class="grow">${nameOf(r.rogueId)}</span><span class="tag red">Rogue</span></div>` : ''}</div></details>`;
 }
 
+// ---------- Keeping the page still ----------
+// The page is redrawn whenever anything changes. Before a redraw, remember which block was at the top
+// of the screen and where; afterwards, scroll so that block sits in exactly the same spot.
+function anchorKey(el) { return el.dataset.open ? 'open:' + el.dataset.open : el.dataset.k ? 'k:' + el.dataset.k : el.tagName + ':' + el.textContent.replace(/\s+/g, ' ').trim().slice(0, 48); }
+function scrollAnchor() {
+  for (const el of $app.querySelectorAll('h1, h2, .player, .msg, .card, .lockon, .topbar')) {
+    const r = el.getBoundingClientRect(); if (r.bottom > 0) return { key: anchorKey(el), top: r.top };
+  }
+  return null;
+}
+function restoreAnchor(a) {
+  for (const el of $app.querySelectorAll('h1, h2, .player, .msg, .card, .lockon, .topbar')) {
+    if (anchorKey(el) === a.key) { const d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) > 1) window.scrollBy(0, d); return; }
+  }
+}
+// Buttons that just appeared stay inactive for a moment (see .arming)
+const ARM_MS = 700;
+function armFor(key) {
+  ui.armed = ui.armed || {};
+  if (!ui.armed[key]) ui.armed[key] = Date.now();
+  const left = ARM_MS - (Date.now() - ui.armed[key]);
+  return left > 0 ? left : 0;
+}
+function disarmLater(el, ms) { if (ms > 0) setTimeout(() => el && el.classList.remove('arming'), ms); }
+
+// ---------- Incoming-signal dock ----------
+// Unanswered signals wait in a panel fixed to the bottom of the screen, oldest first.
+function renderDock() {
+  const g = S.game;
+  const incoming = g.knocked ? [] : g.messages.filter(m => m.to === S.me && !m.answer).sort((a, b) => a.t - b.t);
+  if (!incoming.length) { $app.style.paddingBottom = ''; ui.dockFor = null; return; }
+  const m = incoming[0];
+  const wait = armFor('msg:' + m.id);
+  const isNew = ui.dockFor !== m.id; ui.dockFor = m.id;
+  $app.insertAdjacentHTML('beforeend', `
+    <div class="dock ${isNew ? 'new' : ''} ${wait ? 'arming' : ''}" id="dock" role="region" aria-label="Incoming signal"><div class="in">
+      <div class="hd"><span class="grow">Incoming · from ${nameOf(m.from)}</span>${incoming.length > 1 ? `<span>1 of ${incoming.length}</span>` : ''}${ui.thread === m.from ? '' : `<button id="dockopen">Channel ›</button>`}</div>
+      <div class="sig">${sigHTML(m, true)}</div>
+      ${ansButtons(m.id)}
+    </div></div>`);
+  const dock = document.getElementById('dock');
+  disarmLater(dock, wait);
+  $app.style.paddingBottom = (dock.offsetHeight + 24) + 'px'; // room to scroll above the dock
+  dock.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => api('answer', { msgId: b.dataset.id, answer: Number(b.dataset.ans) }));
+  const op = document.getElementById('dockopen'); if (op) op.onclick = () => { ui.thread = m.from; ui.sel = null; ui.freq = []; ui.lockConfirm = null; render(); window.scrollTo(0, 0); };
+}
+
 function incomingOf(g, id) { return Object.keys(g.locks).filter(k => g.locks[k] === id); }
 function renderRound() {
   const g = S.game; const me = S.me;
@@ -609,9 +676,6 @@ function renderRound() {
     ${g.knocked ? `<div class="card alertred"><b>BURNED.</b> You made contact with the wrong agent. Sit tight until the round ends.</div>` : ''}
     ${g.incomingLocks.length && !g.knocked ? `<div class="card alert"><b>${g.incomingLocks.map(nameOf).join(', ')}</b> ${g.incomingLocks.length === 1 ? 'has' : 'have'} locked onto you. Lock on back to make contact.</div>` : ''}
     ${g.myLock ? `<div class="card alert row"><span class="grow">Locked onto <b>${nameOf(g.myLock)}</b>. Waiting for them to lock on back.</span><button class="small" id="unlock">Cancel</button></div>` : ''}
-    ${incoming.length && !g.knocked ? `<h2>Incoming signal${incoming.length > 1 ? 's' : ''}</h2>${incoming.map(m => `
-      <div class="card" style="margin:8px 0"><div class="msg from" style="padding:0;border:0">From ${nameOf(m.from)}</div>${sigHTML(m, true)}
-      ${ansButtons(m.id)}</div>`).join('')}` : ''}
     ${otherLocks.length ? `<h2>Lock-ons</h2>${otherLocks.map(([f, t]) => `<div class="lockon"><span>${nameOf(f)}</span>${ARROW}<span class="grow">${nameOf(t)}</span><span style="font:600 11px var(--body);letter-spacing:2px;color:var(--redsoft)">LOCKED ON</span></div>`).join('')}` : ''}
     <h2>Agents</h2>
     <div>
@@ -671,7 +735,7 @@ function renderThread() {
         ? `<div class="msg"><div class="grow"><div class="from">You sent</div>${sigHTML(m)}</div><div style="flex:none">${m.answer ? ansLabel(m.answer) : '<span class="muted">waiting…</span>'}</div></div>`
         : (m.answer
             ? `<div class="msg"><div class="grow"><div class="from">They sent</div>${sigHTML(m)}</div><div style="text-align:right;flex:none"><div class="from" style="opacity:.7">You said</div>${ansLabel(m.answer)}</div></div>`
-            : `<div class="msg" style="display:block"><div class="from">They sent</div>${sigHTML(m)}${ansButtons(m.id)}</div>`)).join('')
+            : `<div class="msg"><div class="grow"><div class="from">They sent</div>${sigHTML(m)}</div><div style="text-align:right;flex:none"><span class="muted" style="font-size:13px">Answer below ↓</span></div></div>`)).join('')
         : '<div class="muted">No signals yet.</div>'}
     </div>
     ${canAct ? `
@@ -795,7 +859,7 @@ function lockBanner() {
   if (!b || b.key !== key || !now.includes(b.from)) { ui.lockBan = null; return; } // they cancelled, or the round moved on
   const name = nameOf(b.from); const mine = g.myLock === b.from;
   $app.insertAdjacentHTML('beforeend', `
-    <div class="lockban ${b.animate ? 'drop' : ''}" role="alert"><div class="in">
+    <div class="lockban ${b.animate ? 'drop' : ''} ${armFor('lock:' + key + ':' + b.from) ? 'arming' : ''}" id="lockban" role="alert"><div class="in">
       <button class="x" id="lbx" aria-label="Dismiss">×</button>
       <div class="k">INCOMING CONTACT</div>
       <div class="big">${name} has locked onto you</div>
@@ -803,6 +867,7 @@ function lockBanner() {
       ${mine ? '' : `<div class="acts"><button class="solid" id="lbl">${b.confirm ? 'Tap again to confirm' : 'Lock on back'}</button><button id="lbo">Open channel</button></div>`}
     </div></div>`);
   b.animate = false;
+  disarmLater(document.getElementById('lockban'), armFor('lock:' + key + ':' + b.from));
   document.getElementById('lbx').onclick = () => { ui.lockBan = null; render(); };
   const lo = document.getElementById('lbo'); if (lo) lo.onclick = () => { ui.lockBan = null; ui.thread = b.from; ui.sel = null; ui.freq = []; ui.lockConfirm = null; render(); window.scrollTo(0, 0); };
   const ll = document.getElementById('lbl'); if (ll) ll.onclick = () => {
